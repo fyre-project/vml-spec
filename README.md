@@ -1,0 +1,36 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/fyre-project/fyre-brand/main/svg/fyre-lockup-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/fyre-project/fyre-brand/main/svg/fyre-lockup-light.svg" />
+    <img alt="fyre" src="https://raw.githubusercontent.com/fyre-project/fyre-brand/main/svg/fyre-lockup-dark.svg" height="64" />
+  </picture>
+</p>
+
+# View Markup Language (VML) Specification
+
+Authoritative specification for **View Markup Language (VML) 2.0** — a case-sensitive, XML-based markup language for describing **live native user interface hierarchies** driven by standard web engines (such as Crane) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte).
+
+- **Read the full specification:** [SPEC.md](./SPEC.md) (`v2.0.0-draft`)
+- **Companion stylesheet specification:** [View Style Sheets (VSS) 1.0](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)
+- **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock)
+- **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec)
+
+## Two-Layer Architecture
+
+1. **Part I — VML Core (Engine / Crane Layer):** Dialect-agnostic rules for strict XML 1.0 parsing into a live case-sensitive DOM tree, RFC 9110 `Accept: text/<dialect>+vml` content negotiation, `<head>` metadata & 4-tier lifecycle templates, PWA Service Worker / Cache API boundary, DOM events, form control truth semantics, navigation/history, accessibility, and browser-grade error recovery.
+2. **Part II — Dialect Profiles (`text/<dialect>+vml`):** Native UI vocabulary, canonical `style="..."` modifier syntax, named template slots, and platform degradation rules per target UI framework.
+
+## Registered Dialects & Reference Clients
+
+| Dialect | Media Type | Doctype | Reference Client |
+| --- | --- | --- | --- |
+| **SwiftUI** (Apple OS 18–26) | `text/swiftui+vml` | `<!doctype swiftui+vml>` | [`fyre-project/fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) |
+| **Jetpack** (Android / Compose) | `text/jetpack+vml` | `<!doctype jetpack+vml>` | [`fyre-project/fyre-jetpack`](https://github.com/fyre-project/fyre-jetpack) ([Dialect Reference](https://github.com/fyre-project/fyre-jetpack/blob/main/docs/vml-jetpack-dialect.md)) |
+| **Qt Quick** (Omarchy / Desktop) | `text/qt+vml` | `<!doctype qt+vml>` | [`fyre-project/fyre-qt`](https://github.com/fyre-project/fyre-qt) |
+| **Ratatui** (Rust TUI) | `text/ratatui+vml` | `<!doctype ratatui+vml>` | [`fyre-project/fyre-ratatui`](https://github.com/fyre-project/fyre-ratatui) |
+| **Bubble Tea** (Go TUI) | `text/bubbletea+vml` | `<!doctype bubbletea+vml>` | [`fyre-project/fyre-bubbletea`](https://github.com/fyre-project/fyre-bubbletea) |
+
+## Versioning
+
+- `SPEC.md` on `main` tracks the active specification at a stable URL (`https://github.com/fyre-project/vml-spec/blob/main/SPEC.md`).
+- Frozen point-in-time releases are published via git tags (starting at `v2.0.0-draft`).
