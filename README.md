@@ -8,12 +8,12 @@
 
 # View Markup Language (VML) Specification
 
-Authoritative specification for **View Markup Language (VML) 2.0** — a case-sensitive, XML-based markup language for describing **live native user interface hierarchies** driven by standard web engines (such as Crane) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte).
+Authoritative specification for **View Markup Language (VML) 2.1.0** — a case-sensitive, XML-based markup language for describing **live native user interface hierarchies** driven by standard web engines (such as [Crane](https://github.com/zig-whatwg/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a strictly unidirectional data flow (one-way downward DOM commits and `attr()` reads; upward DOM events only).
 
-- **Read the full specification:** [SPEC.md](./SPEC.md) (`v2.0.0-draft`)
-- **Companion stylesheet specification:** [View Style Sheets (VSS) 1.0](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)
-- **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock)
-- **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec)
+- **Read the full specification:** [SPEC.md](./SPEC.md) (`v2.1.0`)
+- **Companion stylesheet specification:** [View Style Sheets (VSS) 1.1.0](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)
+- **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock) (`v0.3.0`)
+- **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec) (`v1.2.0`)
 
 ## Two-Layer Architecture
 
@@ -27,10 +27,15 @@ Authoritative specification for **View Markup Language (VML) 2.0** — a case-se
 | **SwiftUI** (Apple OS 18–26) | `text/swiftui+vml` | `<!doctype swiftui+vml>` | [`fyre-project/fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) |
 | **Jetpack** (Android / Compose) | `text/jetpack+vml` | `<!doctype jetpack+vml>` | [`fyre-project/fyre-jetpack`](https://github.com/fyre-project/fyre-jetpack) ([Dialect Reference](https://github.com/fyre-project/fyre-jetpack/blob/main/docs/vml-jetpack-dialect.md)) |
 | **Qt Quick** (Omarchy / Desktop) | `text/qt+vml` | `<!doctype qt+vml>` | [`fyre-project/fyre-qt`](https://github.com/fyre-project/fyre-qt) |
+| **GTK 4** (GNOME / Desktop) | `text/gtk+vml` | `<!doctype gtk+vml>` | [`fyre-project/fyre-gtk`](https://github.com/fyre-project/fyre-gtk) |
+| **Iced** (Rust GPU Desktop) | `text/iced+vml` | `<!doctype iced+vml>` | [`fyre-project/fyre-iced`](https://github.com/fyre-project/fyre-iced) |
+| **GPUI** (Rust GPU Desktop) | `text/gpui+vml` | `<!doctype gpui+vml>` | [`fyre-project/fyre-gpui`](https://github.com/fyre-project/fyre-gpui) |
+| **Dear ImGui** (C++20 GPU) | `text/dear-imgui+vml` | `<!doctype dear-imgui+vml>` | [`fyre-project/fyre-dear-imgui`](https://github.com/fyre-project/fyre-dear-imgui) |
+| **LVGL** (Embedded / Kiosk) | `text/lvgl+vml` | `<!doctype lvgl+vml>` | [`fyre-project/fyre-lvgl`](https://github.com/fyre-project/fyre-lvgl) |
 | **Ratatui** (Rust TUI) | `text/ratatui+vml` | `<!doctype ratatui+vml>` | [`fyre-project/fyre-ratatui`](https://github.com/fyre-project/fyre-ratatui) |
 | **Bubble Tea** (Go TUI) | `text/bubbletea+vml` | `<!doctype bubbletea+vml>` | [`fyre-project/fyre-bubbletea`](https://github.com/fyre-project/fyre-bubbletea) |
 
 ## Versioning
 
 - `SPEC.md` on `main` tracks the active specification at a stable URL (`https://github.com/fyre-project/vml-spec/blob/main/SPEC.md`).
-- Frozen point-in-time releases are published via git tags (starting at `v2.0.0-draft`).
+- Frozen point-in-time releases are published via git tags (current: `v2.1.0`).
