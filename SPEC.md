@@ -10,7 +10,7 @@
 
 ## Abstract
 
-View Markup Language (VML) is a case-sensitive, XML-based markup language for describing **live native user interface hierarchies** (SwiftUI on Apple platforms, Jetpack Compose on Android, Qt Quick, GTK 4, Iced, GPUI, Dear ImGui, LVGL, Ratatui, Bubble Tea, and future native toolkits) driven by standard web engines (such as [Crane](https://github.com/zig-whatwg/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a **strictly unidirectional data flow** (one-way downward DOM commits and `attr()` reads; upward DOM events only).
+View Markup Language (VML) is a case-sensitive, XML-based markup language for describing **live native user interface hierarchies** (SwiftUI on Apple platforms, Jetpack Compose on Android, Qt Quick, GTK 4, Iced, GPUI, Dear ImGui, LVGL, Ratatui, Bubble Tea, and future native toolkits) driven by standard web engines (such as [Crane](https://github.com/crana-casa/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a **strictly unidirectional data flow** (one-way downward DOM commits and `attr()` reads; upward DOM events only).
 
 Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of SwiftUI — **VML 2.1** splits the specification into two clean layers:
 
