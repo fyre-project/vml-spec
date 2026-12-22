@@ -340,6 +340,7 @@ Because `disconnected` and `error` templates frequently render when no server or
    - `action="retry"` — Retries the last failed navigation URL (or reloads/re-opens the tab if no failed URL is recorded).
    - `action="reload"` — Reloads the active session.
    - `action="back"` — Dismisses an uncommitted navigation failure cover to reveal the intact `<body>` underneath, or traverses history backward when no `<body>` is rendered.
+   - Nothing else in a lifecycle template acts on the live page: clients MUST drop every other tap, edit, focus change, in-app link and custom event from it, and report a diagnostic.
    - Outside lifecycle templates (in `<body>`), `<Button>` behaves normally and dispatches a standard DOM `click` event.
 2. **Dynamic Context Text (`context="..."`):**
    - A `<Text>` element inside a lifecycle template MAY declare `context="errorMessage"`, `context="statusCode"`, or `context="failedURL"`.
