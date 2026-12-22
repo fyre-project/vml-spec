@@ -12,8 +12,8 @@ Authoritative specification for **View Markup Language (VML) 2.1.0** — a case-
 
 - **Read the full specification:** [SPEC.md](./SPEC.md) (`v2.1.0`)
 - **Companion stylesheet specification:** [View Style Sheets (VSS) 1.1.0](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)
-- **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock) (`v0.3.0`)
-- **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec) (`v1.2.0`)
+- **Shared Zig mock engine:** [`fyre-project/crane-mock`](https://github.com/fyre-project/crane-mock) (`v0.4.0`)
+- **Client specification & generator skill:** [`fyre-project/client-spec`](https://github.com/fyre-project/client-spec) (`v2.0.0`)
 
 ## Two-Layer Architecture
 
