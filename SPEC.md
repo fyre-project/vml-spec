@@ -1,10 +1,10 @@
 # View Markup Language (VML) Specification
 
-**Version:** 2.1.0  
+**Version:** 2.2.0  
 **Status:** Authoritative Specification (supersedes VML 2.0 Draft & VML 1.0 of 2025-09-05)  
 **Media Types:** `text/<dialect>+vml` (`text/swiftui+vml`, `text/jetpack+vml`, `text/qt+vml`, `text/gtk+vml`, `text/iced+vml`, `text/gpui+vml`, `text/dear-imgui+vml`, `text/lvgl+vml`, `text/ratatui+vml`, `text/bubbletea+vml`)  
 **Namespace URI:** `https://fyre.dev/vml`  
-**Companion Specifications:** [View Style Sheets (VSS) 1.1.0](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md) · [Fyre Native Client Specification v1.2.0](https://github.com/fyre-project/client-spec/blob/main/SPEC.md)
+**Companion Specifications:** [View Style Sheets (VSS) 1.2.0](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md) · [Fyre Native Client Specification v2.0.0](https://github.com/fyre-project/client-spec/blob/main/SPEC.md)
 
 ---
 
@@ -12,7 +12,7 @@
 
 View Markup Language (VML) is a case-sensitive, XML-based markup language for describing **live native user interface hierarchies** (SwiftUI on Apple platforms, Jetpack Compose on Android, Qt Quick, GTK 4, Iced, GPUI, Dear ImGui, LVGL, Ratatui, Bubble Tea, and future native toolkits) driven by standard web engines (such as [Crane](https://github.com/crana-casa/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a **strictly unidirectional data flow** (one-way downward DOM commits and `attr()` reads; upward DOM events only).
 
-Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of SwiftUI — **VML 2.1** splits the specification into two clean layers:
+Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of SwiftUI — **VML** splits the specification into two clean layers:
 
 1. **Part I — VML Core (Engine / Crane Layer):** Dialect-agnostic rules for parsing VML into a live, scriptable DOM tree, HTTP content negotiation, `<head>` metadata and lifecycle templates, PWA Service Worker / Cache API integration, DOM events, form control truth semantics, navigation/history, accessibility, and browser-grade error recovery.
 2. **Part II — SwiftUI Dialect Profile (`text/swiftui+vml`):** The SwiftUI-specific view catalog (covering Apple OS 18–26 across iOS, iPadOS, macOS, tvOS, watchOS, and visionOS), the canonical `style="..."` modifier grammar, template slots, context-specific modifiers, and platform/OS degradation rules.
@@ -21,7 +21,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 
 ## Table of Contents
 
-- [Summary of Changes (VML 1.0 → 2.0 → 2.1.0)](#summary-of-changes-vml-10--20--210)
+- [Summary of Changes](#summary-of-changes)
 - **Part I — VML Core (Dialect-Agnostic Engine Specification)**
   - [1. Architecture & Layering](#1-architecture--layering)
   - [2. Conformance & Security](#2-conformance--security)
@@ -45,7 +45,21 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 
 ---
 
-## Summary of Changes (VML 1.0 → 2.0 → 2.1.0)
+## Summary of Changes
+
+### From VML 2.1.0 to 2.2.0
+
+1. **Other websites** open in the browser of the system. An app shows only its own sites (§7.1).
+2. **The object `fyre`:** With it, scripts of the app's own sites call the app and use the device (§6.4).
+3. **Events:** A table says which events each control sends. A sheet, an alert and a search send `dismiss` when they close, never `close`. A button sends `click`, never `activate` (§6.2).
+4. **Raw text:** The content of `<style>` and `<script>` needs no escaping (§2.2).
+5. **`attr()`:** Without a type, a number, `true` and `false` stay what they are, and only other values become a text. The type `url` is gone (§11.3).
+6. **Styles:** A line break no longer separates two modifiers in a `style` attribute. Modifiers that only exist for one type of element run first, with and without a stylesheet on the page (§11.1, §11.2).
+7. **Booleans and addresses:** An unknown value of a boolean attribute counts as false or as the default (§3.4). Addresses are resolved first and checked afterwards, so `../logo.png` works (§2.3).
+8. **The client profile** goes only to the app's own sites. A server whose answer depends on it sends `Vary: Accept` (§4.2).
+9. **The grammars** are complete, and all examples of this document are checked against them (§9, §11.4).
+
+### From VML 1.0 to 2.1.0
 
 | Area | VML 1.0 | VML 2.1.0 |
 |---|---|---|
@@ -54,16 +68,16 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 | **Document Grammar (§3, §9)** | Conflicted between SGML and XML; used proprietary `<Style url="..."/>` and forbade `<script>`, `<link>`, `<meta>`, `<FontFace>`. | Strict XML 1.0 element/attribute rules + single safe subset-free `<!doctype ...>` preamble; **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) matched case-sensitively (`std.mem.eql`); drops `<Style>` in favor of `<link rel="stylesheet">` / `<style>`. |
 | **Lifecycle & Offline (§5)** | Listed 4 template names with no cold-start, override, PWA, or offline button rules. | Formal **4-tier cascade** (Live `<head>` → Persisted `<head>` → App-Bundled → Built-in) with strict canonical-origin (`scheme://host[:port]`) partitioning for Tiers 1 & 2, PWA Service Worker boundary, `presentation="automatic\|overlay\|replace"`, local `<Button action="retry\|reload\|back">`, and `<Text context="errorMessage\|statusCode\|failedURL">`. |
 | **Modifier Separators (§11.1)** | Contradicted itself (`;` in §6.2/§13.2 vs. `,` in §7.7/§10/§14). Rejected harmless spaces. | Canonical **dot-chaining** (`.font(.title).bold()`) or **semicolons** (`font(.title); bold()`). Top-level commas `,` are non-conforming. Whitespace around punctuation is permissive. |
-| **Data Flow, `attr()` & Slots (§6, §11, §12)** | Only `attr(...)` and `:slotName`. | **Strictly unidirectional Web / LiveView Native 0.4 model:** one-way downward DOM reads via `attr(name [type(<type>)][, fallback])` (10 unified types shared with VSS 1.1) and named template slots (`:slotName`); upward **DOM events only** (`input`, `change`, `dismiss`/`close`, `activate`, `submit`). Two-way client-side data binding is **removed and FORBIDDEN**. |
+| **Data Flow, `attr()` & Slots (§6, §11, §12)** | Only `attr(...)` and `:slotName`. | **Strictly unidirectional Web / LiveView Native 0.4 model:** one-way downward DOM reads via `attr(name [type(<type>)][, fallback])` (9 unified types shared with VSS 1.1) and named template slots (`:slotName`); upward **DOM events only** (`input`, `change`, `click`, `dismiss`, `submit`). Two-way client-side data binding is **removed and FORBIDDEN**. |
 | **Unknown Elements (§15.2)** | Contradicted itself (`Group` + modifiers in §12.3.1 vs. `skip` in Appendix B.1). | Single rule: log warning (`FYRE-TAG-001` / `FYRE-TAG-002`), render children transparently inside a `Group` without distributing parent modifiers across unrelated children; split missing-slot (`FYRE-TAG-003`) from reserved-tag collision (`FYRE-TAG-004`). |
 | **SwiftUI Catalog (§13, §14)** | Pre-iOS 18 (deprecated `.tabItem`, missing Liquid Glass, `<TabSection>`, rich `TextEditor`, spatial views, declarative animations). | Updated through Apple OS 26 with explicit multi-platform degradation rules across all 6 Apple device targets. |
 | **Accessibility & Navigation (§7, §8)** | Accessibility punted to Appendix D; navigation only supported static inline destinations. | Standard WAI-ARIA mapping (14 standard attributes; no non-standard roles/attributes), focus sync, URL-driven navigation/history, presentation hints, deep links, and multi-window `window.open`. |
 
 ### Key Changes from VML 2.0 Draft to VML 2.1.0
 
-1. **Strict Unidirectional Data Flow:** Removed all two-way client-side binding syntax (`$`-prefixed bindings), optimistic client-side attribute writebacks, and synthetic attribute-change auto-writebacks. Standardized downward `attr(...)` one-way reads and upward standard DOM events (`input`, `change`, `dismiss`/`close`, `activate`, `submit`) with monotonic `edit_revision` reconciliation.
+1. **Strict Unidirectional Data Flow:** Removed all two-way client-side binding syntax (`$`-prefixed bindings), optimistic client-side attribute writebacks, and synthetic attribute-change auto-writebacks. Standardized downward `attr(...)` one-way reads and upward standard DOM events (`input`, `change`, `click`, `dismiss`, `submit`) with monotonic `edit_revision` reconciliation.
 2. **Exact 9 Reserved Envelope Tags:** Locked `vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template` as exact case-sensitive matches only (`std.mem.eql`), ensuring PascalCase `<Link>` and `<Title>` remain valid dialect elements; split `FYRE-TAG-003` (missing `:slot`) from `FYRE-TAG-004` (reserved envelope tag collision).
-3. **Unified `target`, `attr()`, Boolean, and WAI-ARIA Contracts:** Aligned the 19 canonical `target` tokens, 10 canonical `attr()` types (fixing `type(*)` in EBNF), strict presence vs. explicit boolean semantics, standard WAI-ARIA attributes, valid XML `<AsyncImage>` slot syntax, and canonical-origin partitioning for lifecycle templates across `vml-spec`, `vss-spec`, and `client-spec`.
+3. **Unified `target`, `attr()`, Boolean, and WAI-ARIA Contracts:** Aligned the 19 canonical `target` tokens, 9 canonical `attr()` types (fixing `type(*)` in EBNF), strict presence vs. explicit boolean semantics, standard WAI-ARIA attributes, valid XML `<AsyncImage>` slot syntax, and canonical-origin partitioning for lifecycle templates across `vml-spec`, `vss-spec`, and `client-spec`.
 
 ---
 
@@ -101,7 +115,7 @@ Native Client Renderer (Part II: SwiftUI / Jetpack Compose Dialect)
 1. **No Invented Engine Paths:** Scripting, networking, cookies, Service Workers, caching, history traversal, `navigator.onLine`, `matchMedia`, and DOM events MUST flow through standard web-engine mechanisms. VML replaces **HTML/CSS rendering**, not the web platform.
 2. **Exact Case Preservation:** Unlike HTML (which ASCII-lowercases tag and attribute names), a VML DOM MUST preserve exact case for every element tag name (`<VStack>`, `<NavigationStack>`, `<LazyColumn>`) and attribute name (`systemName`, `isOn`, `cornerRadius`).
 3. **Engine-Neutral Core, Dialect-Specific Vocabulary:** Crane's VML parser MUST NOT hardcode SwiftUI or Compose tag lists. It parses any well-formed VML element, distinguishes the **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) via exact case-sensitive byte equality (`std.mem.eql`, NEVER case-insensitive — so PascalCase dialect elements like `<Link>` and `<Title>` remain valid), extracts `<head>` metadata and `<FontFace>` declarations, and delegates all dialect view/modifier semantics to the native renderer.
-4. **Strict Unidirectional Data Flow (JavaScript / DOM as Single Source of Truth):** State flows **downward** exclusively from engine/DOM `RenderCommit`s and one-way `attr(...)` reads; user interactions flow **upward** exclusively via standard DOM events (`input`, `change`, `dismiss`/`close`, `activate`, `submit`). **Two-way client-side data binding is FORBIDDEN in all Fyre client runtimes.** Native clients MAY maintain transient editing buffers (such as IME composition or cursor position) while reconciling deterministically against authoritative DOM commits using monotonic `edit_revision` numbers.
+4. **Strict Unidirectional Data Flow (JavaScript / DOM as Single Source of Truth):** State flows **downward** exclusively from engine/DOM `RenderCommit`s and one-way `attr(...)` reads; user interactions flow **upward** exclusively via standard DOM events (`input`, `change`, `click`, `dismiss`, `submit`). **Two-way client-side data binding is FORBIDDEN in all Fyre client runtimes.** Native clients MAY maintain transient editing buffers (such as IME composition or cursor position) while reconciling deterministically against authoritative DOM commits using monotonic `edit_revision` numbers.
 5. **Browser-Grade Resiliency:** A malformed modifier, unknown tag, invalid numeric attribute, or unsupported OS feature MUST NEVER crash the native application. Clients MUST degrade gracefully and emit structured diagnostics.
 
 ---
@@ -114,12 +128,13 @@ The key words `MUST`, `MUST NOT`, `REQUIRED`, `SHOULD`, `SHOULD NOT`, and `MAY` 
 
 ### 2.2 Document Conformance
 
-A conforming full VML 2.1 document:
+A conforming full VML document:
 
 - MUST be UTF-8 encoded.
-- SHOULD begin with a safe VML doctype preamble (`<!doctype swiftui+vml>`, `<!doctype jetpack+vml>`, or `<!doctype vml>`).
+- SHOULD begin with a doctype (`<!doctype swiftui+vml>`, `<!doctype jetpack+vml>` or `<!doctype vml>`).
 - MUST have a single root `<vml>` element containing an optional `<head>` followed by `<body>` (Section 3.1).
-- MUST follow XML 1.0 well-formedness rules for element nesting, self-closing tags, quoted attribute values (`"..."` or `'...'`), and entity encoding.
+- MUST follow XML 1.0 well-formedness rules for element nesting, self-closing tags, quoted attribute values (`"..."` or `'...'`), and entity encoding, with one exception:
+  - The content of `<style>` and `<script>` is raw text, as in HTML. It ends at its own end tag, which is `</style` or `</script` followed by white space or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, apart from white space around it, its markers are left out. The white space stays.
 - MUST NOT contain XML DTD internal/external subsets (`[...]`, `SYSTEM`, `PUBLIC`), `<!ENTITY>`, `<!ATTLIST>`, `<!ELEMENT>`, or `<!NOTATION>` declarations.
 
 **Fragment Conformance:** Incremental server updates (e.g., LiveView diffs, htmx swaps, Turbo Streams, client-side `innerHTML` / `DOMParser` fragments) MAY omit `<!doctype ...>`, `<vml>`, `<head>`, and `<body>` and provide a bare view element tree (e.g., `<VStack>...</VStack>`).
@@ -129,9 +144,9 @@ A conforming full VML 2.1 document:
 VML parsers MUST enforce the following security invariants before or during parsing:
 
 1. **XXE / Billion-Laughs Prohibition:** Parsers MUST reject all DTD subsets (`[`), external DTD identifiers (`SYSTEM`, `PUBLIC`), and markup declarations (`<!ENTITY`, `<!ATTLIST`, `<!ELEMENT`, `<!NOTATION`). Only the five predefined XML entities (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` plus `&#39;`) and valid numeric character references (`&#...;`, `&#x...;`) MAY be expanded.
-2. **Safe Doctype Allowance:** Parsers MUST permit at most ONE leading case-insensitive `<!doctype <name>>` preamble (after optional UTF-8 BOM, whitespace, XML declaration `<?xml ...?>`, or comments), where `<name>` matches `[A-Za-z][A-Za-z0-9+_-]*` (specifically `vml` or `<dialect>+vml`) with no extra tokens or subsets.
+2. **Doctype:** Parsers MUST accept one doctype before the root element, as `DoctypeDecl` in Section 9 defines it, in upper or lower case. Every other one, such as `<!doctype html>`, a second one, and one with more text in it are errors.
 3. **Bounded Recursion & Budgets:** Parsers, serializers, and renderers MUST traverse DOM trees iteratively (never risking stack overflow on deeply nested trees) and enforce bounded nesting depth and AST budgets on expression parsing.
-4. **URL Scheme Sanitization:** Clients MUST enforce strict per-context URL allowlists (`http`, `https`, `mailto`, `tel` for links; `http`, `https`, `data:image/*` for `<AsyncImage>`; `http`, `https`, `data:font/*` for `<FontFace>`; `http`, `https` only for `<ShareLink>` and navigation/deep links) and MUST unconditionally reject `file://`, `javascript:`, `vbscript:`, `intent://`, `data:text/html`, control characters (`\r`, `\n`, `\0`), protocol-relative bypasses (`//`), and path traversal (`..`, `%2e`).
+4. **Addresses:** Clients and engines MUST parse the address with the [WHATWG URL algorithm](https://url.spec.whatwg.org/), relative to the document or the stylesheet that it is written in, and check the result, not the text. So `../logo.png` and `//cdn.example/a.png` are ordinary addresses. [Section 5.3 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#53-safeattributes-sanitization-contract) lists the schemes that each kind of address allows. `file:`, `javascript:`, `vbscript:`, `intent:` and `data:text/html` are never allowed.
 
 ### 2.4 Client Conformance
 
@@ -205,7 +220,7 @@ A conforming VML client:
 
 ### 3.4 Boolean Attribute Semantics
 
-Because native toolkits distinguish presence flags from explicit boolean properties (e.g., `showsIndicators` defaults to `true` in SwiftUI), VML 2.1 defines two strict boolean attribute categories:
+Because native toolkits distinguish presence flags from explicit boolean properties (e.g., `showsIndicators` defaults to `true` in SwiftUI), VML defines two strict boolean attribute categories:
 
 1. **Presence Booleans** (e.g., `disabled`, `hidden`, `checked`, `required`, `readonly`, `multiple`, plus dialect flags such as `autofocus`, `decorative`, `rich`):
    - Absent or explicitly `"false"` or `"0"` → `false`.
@@ -229,45 +244,63 @@ VML uses the RFC 6839 `+vml` structured syntax suffix under the `text/` top-leve
 - **Response `Content-Type` header:** `text/swiftui+vml; charset=utf-8` (or `text/jetpack+vml; charset=utf-8`)
 - **Legacy compatibility:** Servers and parsers SHOULD accept `application/swiftui+vml` (from VML 1.0) as an alias for `text/swiftui+vml`.
 
-### 4.2 Standard `Accept` Client Profile Parameters
+### 4.2 The Client Profile
 
-Clients SHOULD serialize their live device, layout, accessibility, and localization profile as RFC 9110 media-type parameters on `Accept`. Parameter values containing non-token characters (such as `/` in `America/New_York`) MUST be quoted per RFC 9110 §5.6.4 (`tz="America/New_York"`).
+A client describes the device, the window and the settings of its user with parameters in the `Accept` header, so that a server can answer with a page that fits. Values with other characters than those of a token MUST be quoted, as RFC 9110 §5.6.4 says (`tz="America/New_York"`). A client leaves out what its platform does not have.
 
-| Category | Parameter | Values / Format | Runtime Mutable? |
-|---|---|---|---|
-| **Platform** | `target` | Canonical 19 tokens: `ios` \| `ipados` \| `macos` \| `tvos` \| `watchos` \| `visionos` \| `android` \| `android-tv` \| `wear-os` \| `android-xr` \| `linux` \| `omarchy` \| `windows` \| `kiosk` \| `automotive` \| `watch` \| `embedded` \| `desktop-sim` \| `terminal` *(legacy unhyphenated `androidtv`, `wearos`, `androidxr` accepted on parse only, NEVER emitted)* | No |
-| | `os` | `<major>.<minor>` (e.g., `26.0`, `18.4`) | No |
-| | `input` | `touch` \| `pointer` \| `focus` \| `crown` \| `gaze` \| `keyboard` | Yes (e.g., iPad trackpad) |
-| | `spatial` | `window` \| `volume` \| `immersive` (omitted on non-spatial targets) | Yes |
-| **Layout & Display** | `orientation` | `portrait` \| `landscape` | Yes |
-| | `h-size` | `compact` \| `regular` | Yes |
-| | `v-size` | `compact` \| `regular` | Yes |
-| | `scale` | Positive decimal scale factor (e.g., `2`, `3`) | Yes (external display) |
-| | `gamut` | `srgb` \| `p3` \| `rec2020` | Yes |
-| **Appearance & A11y** | `color-scheme` | `light` \| `dark` *(MUST always be the concrete resolved scheme; `system` MUST NEVER be emitted)* | Yes |
-| | `contrast` | `standard` \| `increased` | Yes |
-| | `reduced-motion` | `true` \| `false` | Yes |
-| | `reduced-transparency` | `true` \| `false` | Yes |
-| | `dynamic-type` | `xSmall`..`xxxLarge`, `accessibility1`..`accessibility5` | Yes |
-| | `bold-text` | `true` \| `false` | Yes |
-| **i18n & l10n** | `locale` | BCP 47 tag (e.g., `en-US`, `ar-SA`, `ja-JP`) | Yes |
-| | `dir` | `ltr` \| `rtl` | Yes |
-| | `tz` | IANA time zone (quoted, e.g., `"America/New_York"`) | Yes |
-| | `calendar` | BCP 47 calendar ID (`gregorian`, `japanese`, `hebrew`, ...) | Yes |
-| | `measure` | `metric` \| `us` \| `uk` | Yes |
-| | `hour-cycle` | `h12` \| `h23` | Yes |
-
-**Example:**
+| Parameter | Values | Can change |
+|---|---|---|
+| **Device** | | |
+| `target` | `ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`, `android`, `android-tv`, `wear-os`, `android-xr`, `linux`, `omarchy`, `windows`, `kiosk`, `automotive`, `watch`, `embedded`, `desktop-sim`, `terminal`. Servers MAY also accept the old names `androidtv`, `wearos` and `androidxr`. Clients MUST NOT send them. | No |
+| `os` | The version, `<major>.<minor>` (`26.0`, `6.12`) | No |
+| `input` | What the user mostly works with: `touch`, `pointer`, `focus`, `crown`, `gaze`, `keyboard` | Yes |
+| `spatial` | `window`, `volume`, `immersive`. Only on spatial devices. | Yes |
+| **Window** | | |
+| `orientation` | `portrait`, `landscape` | Yes |
+| `h-size`, `v-size` | `compact`, `regular` | Yes |
+| `scale` | Pixels for each point, a positive decimal number (`2`) | Yes |
+| `gamut` | `srgb`, `p3`, `rec2020`, as the screen of the window has it | Yes |
+| **Appearance and accessibility** | | |
+| `color-scheme` | `light`, `dark`. Always the one that is shown, never `system`. | Yes |
+| `contrast` | `standard`, `increased` | Yes |
+| `reduced-motion`, `reduced-transparency`, `bold-text` | `true`, `false` | Yes |
+| `dynamic-type` | `xSmall` to `xxxLarge`, `accessibility1` to `accessibility5` | Yes |
+| **Language and region** | | |
+| `locale` | A BCP 47 tag (`en-US`, `ar-SA`) | Yes |
+| `dir` | `ltr`, `rtl` | Yes |
+| `tz` | An IANA time zone, quoted | Yes |
+| `calendar` | A BCP 47 calendar (`gregorian`, `japanese`) | Yes |
+| `measure` | `metric`, `us`, `uk` | Yes |
+| `hour-cycle` | `h12`, `h23` | Yes |
+| **Desktops with a window manager** | | |
+| `compositor` | `hyprland`, `kwin`, `mutter`, `sway`, `quartz`, `dwm`, `x11` | No |
+| `theme` | The theme of the desktop, in lower case (`tokyo-night`, `catppuccin`) | Yes |
+| `tiling` | `true` if a window manager arranges the windows, `false` if not | Yes |
+| **Terminals** | | |
+| `cols`, `rows` | The size of the terminal in characters, positive integers | Yes |
+| `color-depth` | `truecolor`, `256`, `ansi16`, `mono` | Yes |
+| `unicode` | `true` if box drawing and Braille characters can be shown, `false` if not | Yes |
+| `mouse` | `true` if the terminal reports the mouse, `false` if not | Yes |
 
 ```http
 Accept: text/swiftui+vml; target=visionos; os=26.0; input=gaze; spatial=window; orientation=landscape; h-size=regular; v-size=regular; scale=2; gamut=p3; color-scheme=dark; contrast=standard; reduced-motion=false; reduced-transparency=false; dynamic-type=large; bold-text=false; locale=en-US; dir=ltr; tz="America/New_York"; calendar=gregorian; measure=us; hour-cycle=h12
 ```
 
+The size of a window in points is not among them, because the header would change with every step of a resize. A page asks for it in a media query, or in a script.
+
+**Who gets the profile.** Only the app's own sites (Section 7.1) get all of it. Together, these values can single out one device, and some of them say something about the health of the user. Every other server, for example one with a stylesheet, a font or an API, gets the media type with `target`, `locale` and the first number of `os`:
+
+```http
+Accept: text/swiftui+vml; target=visionos; os=26; locale=en-US
+```
+
+**Caches.** A server whose answer depends on the profile MUST send `Vary: Accept` with it. Otherwise a cache can show the dark page to a user who has just switched to light mode. The caches of the engine and of a Service Worker follow `Vary` like every other cache.
+
 ### 4.3 Runtime Environment Synchronization
 
 When runtime-mutable properties change (rotation, Dark Mode toggle, Dynamic Type, Split View resize, spatial scene switch):
 
-1. The native client MUST update the engine's active `Accept` header so all subsequent HTTP/XHR/fetch requests carry the new profile.
+1. The native client MUST tell the engine the new profile of the window that has changed, so all subsequent HTTP/XHR/fetch requests of its page carry it. Two windows can have different profiles.
 2. The engine MUST update standard CSS/DOM media queries (`prefers-color-scheme`, `prefers-reduced-motion`, `prefers-contrast`, `orientation`) and CSS environment variables (`safe-area-inset-*`, keyboard inset) so live JS/LiveView pages can react without a full reload.
 
 ---
@@ -282,7 +315,7 @@ When runtime-mutable properties change (rotation, Dark Mode toggle, Dynamic Type
 |---|---|
 | `<title>...</title>` | Document title (used for window titles, history entries, state restoration). |
 | `<meta name="..." content="..."/>` | Standard document metadata (charset, viewport, theme-color, CSRF token). |
-| `<link rel="..." href="..."/>` | Standard web links: `rel="stylesheet"` (external View Style Sheet governed by the [VSS 1.1.0 Specification](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)), `rel="manifest"` (PWA Web App Manifest), `rel="preload"` (route/asset prefetching), `rel="icon"`. |
+| `<link rel="..." href="..."/>` | Standard web links: `rel="stylesheet"` (external View Style Sheet governed by the [VSS Specification](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)), `rel="manifest"` (PWA Web App Manifest), `rel="preload"` (route/asset prefetching), `rel="icon"`. |
 | `<style type="text/<dialect>+vss">...</style>` | Inline View Style Sheet (VSS) block (replaces VML 1.0's dropped `<Style>` element). |
 | `<FontFace family="..." src="..." weight="..." fontStyle="..." display="..."/>` | Declarative remote web font face (CSS Fonts Level 4 weight/style matching; `.ttf`/`.otf`/`.ttc` directly or WOFF/WOFF2 decoded by Crane). |
 | `<script ...>` | Classic or ES module JavaScript (`src`, `type="module"`, `defer`, `async`, or inline script body). |
@@ -290,7 +323,7 @@ When runtime-mutable properties change (rotation, Dark Mode toggle, Dynamic Type
 
 ### 5.2 Boundary Between Crane PWA Caching and Native Lifecycle Templates
 
-VML 2.1 draws a strict boundary to prevent cache duplication and keep web standards authoritative:
+VML draws a strict boundary to prevent cache duplication and keep web standards authoritative:
 
 - **Crane (Web Engine) owns offline application content & asset caching:** Service Workers, Cache API, HTTP Cache, Web App Manifest, IndexedDB, and OPFS cache VML routes, API responses, JS bundles, VSS stylesheets, and media assets. Native clients MUST NOT build a parallel general-purpose VML page cache in Swift or Kotlin.
 - **Native Client owns ONLY the pre-boot / uncached `<head>` lifecycle shell:** Native clients extract and persist *only* the four tiny `<head>` lifecycle templates per origin (bounded, e.g., ≤ 128 KB per origin) because `launch`, `disconnected`, and `error` must render **before** the browser engine / Service Worker finishes booting or when a route misses cache with no network.
@@ -312,10 +345,12 @@ Four lifecycle template names are reserved when placed on a **direct child eleme
 
 When the native client needs a lifecycle template for `(kind, origin)`, it MUST partition **BOTH Tier 1 (live in-memory) AND Tier 2 (persisted disk)** strictly by canonical origin (`scheme://host[:port]`, normalizing default ports `80`/`443`) so origin transitions NEVER bleed prior-origin lifecycle UI, and MUST resolve in strict priority order:
 
-1. **Tier 1 — Live Remote `<head>`:** Extracted from the most recent VML document committed for `origin` (never reused across distinct origins). Immediately overrides bundled templates upon first online connection.
-2. **Tier 2 — Persisted Remote `<head>` Cache:** Per-canonical-origin disk snapshot of the last server-delivered `<head>` lifecycle templates. Survives app relaunch so cold `launch`/`disconnected`/`error` screens reflect the server's latest branding before network/Service Worker responds. Pages whose `<head>` omits lifecycle templates MUST NOT wipe previously cached templates for that origin.
+1. **Tier 1 — Live Remote `<head>`:** From the most recent VML document committed for `origin`. The engine sends the templates together with the address of their document (never reused across distinct origins). Immediately overrides bundled templates upon first online connection.
+2. **Tier 2 — Persisted Remote `<head>` Cache:** Per-canonical-origin disk snapshot of the last server-delivered `<head>` lifecycle templates. Survives app relaunch so cold `launch`/`disconnected`/`error` screens reflect the server's latest branding before network/Service Worker responds. A page whose `<head>` has no lifecycle templates leaves the saved ones alone. A page with `template="none"` on an element in its `<head>` removes them, and they expire 30 days after the site has last sent them.
 3. **Tier 3 — App-Bundled VML:** Packed inside the native app bundle (`Bundle.main` / Android `assets`). Guarantees branded `launch`, `connecting`, `disconnected`, and `error` UI on a brand-new App Store / Play Store install opened with zero network.
 4. **Tier 4 — Built-In Client Default:** Minimal native fallback used only when Tiers 1–3 do not define `kind`.
+
+A template can appear before the engine has started, so no stylesheet can be read then. The engine sends each template with its finished styles, and the client saves them with it. They stay as they were at that moment, also when the user switches to dark mode later. In an app-bundled file (Tier 3), only `style` attributes count.
 
 ### 5.5 PWA-Aware Connectivity & Presentation Semantics
 
@@ -337,7 +372,7 @@ Lifecycle templates MAY declare `presentation="automatic" | "overlay" | "replace
 
 ### 5.6 Offline Local Actions & Dynamic Error Context
 
-Because `disconnected` and `error` templates frequently render when no server or JavaScript runtime is reachable, VML 2.1 defines two zero-JS declarative hooks active **exclusively inside lifecycle templates**:
+Because `disconnected` and `error` templates frequently render when no server or JavaScript runtime is reachable, VML defines two zero-JS declarative hooks active **exclusively inside lifecycle templates**:
 
 1. **Local `<Button action="...">`:**
    - `action="retry"` — Retries the last failed navigation URL (or reloads/re-opens the tab if no failed URL is recorded).
@@ -367,25 +402,49 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 
 | Control Concept | Authoritative Attributes | Dispatched DOM Events |
 |---|---|---|
-| Text Input (`<TextField>`, `<SecureField>`, `<TextEditor>`) | `value` (or `text`), `prompt` / placeholder text | `input` (each edit), `change` (commit/blur), `submit` (return key), `focus`, `blur`, `compositionstart`/`update`/`end`/`cancel` |
-| Boolean Toggle (`<Toggle>`) | `isOn="true\|false"` | `change`, `input` |
-| Numeric Range (`<Slider>`, `<Stepper>`) | `value`, `in="min...max"` (or `min`/`max`), `step` | `input`, `change` |
-| Selection (`<Picker>`, `<TabView>`, `<List>`, `<Table>`) | `selection` (single or JSON array for multi-select) | `change` |
-| Date / Color (`<DatePicker>`, `<ColorPicker>`) | `value` (ISO-8601 date/time or CSS color) | `change` |
-| Disclosure (`<DisclosureGroup>`) | `isExpanded="true\|false"` | `change` |
-| Buttons & Activation (`<Button>`) | `disabled`, `role` | `click` / `activate` |
+| Text Input (`<TextField>`, `<SecureField>`, `<TextEditor>`) | `value` (or `text`), `prompt` / placeholder text | `input` (each edit), `change` (Return, or leaving the control after an edit), `submit` (Return, not in `<TextEditor>`), `focus`, `blur`, `compositionstart`/`update`/`end`/`cancel` |
+| Boolean Toggle (`<Toggle>`) | `isOn="true\|false"` | `input`, `change` |
+| Numeric Range (`<Slider>`, `<Stepper>`) | `value`, `in="min...max"` (or `min`/`max`), `step` | `input` (each step), `change` (a slider: when the thumb is let go) |
+| Selection (`<Picker>`, `<TabView>`, `<List>`, `<Table>`) | `selection` (single or JSON array for multi-select) | `input`, `change` |
+| Date / Color (`<DatePicker>`, `<ColorPicker>`) | `value` (ISO-8601 date/time or CSS color) | `input`, `change` |
+| Disclosure (`<DisclosureGroup>`) | `isExpanded="true\|false"` | `input`, `change` |
+| Buttons & Activation (`<Button>`) | `disabled`, `role` | `click` |
+| Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `searchable`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user closes it |
 | Pull-to-Refresh (`refreshable()`) | — | `refresh` (settles cleanly on next render commit) |
 
-**Editing Stability Rule:** While a text input has focus, the native client attaches a monotonic per-node `edit_revision` to each upward `InputEvent.EditControl` and reconciles incoming `RenderOp.SetControlState` updates deterministically via `acknowledged_edit_revision` (`0` = authoritative server/JS override that ALWAYS applies immediately, such as validation rollback or formatting; non-zero acknowledges client edits so focused typing and IME composition never jump). Text selection offsets (`selection_start` / `selection_end`) are measured in **UTF-16 code units** matching JS/DOM, Swift, and JVM strings.
+[Section 4.2 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#42-normative-wire-enumerations--payloads-fyre_wire_v2) says which message each user action sends.
+
+**Passwords:** What a user types into a `<SecureField>` never becomes its `value` attribute, as in a browser. A script reads it from the property `value`. No style, no diagnostic and no developer tool shows it.
+
+**While the user types,** answers of the page can be late. An answer to an older edit never replaces newer text. An answer to the newest edit does, so a page can correct what was typed. What the page sets by itself, such as `value=""` to clear a field, always counts. [Section 4.4 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#44-atomic-commits-incremental-reconciliation-stack-safety-memory-pressure--application-lifecycle) says how. Text selection offsets are measured in UTF-16 code units, as in JavaScript.
 
 ### 6.3 Strictly Unidirectional Presentation & Control Events (No Two-Way Binding)
 
-VML 2.1 enforces the exact **unidirectional data-flow model** of HTML/DOM and LiveView Native 0.4:
+VML enforces the exact **unidirectional data-flow model** of HTML/DOM and LiveView Native 0.4:
 
 1. **Downward (One-Way Reads Only):** Modifiers and native views read authoritative state downward from the DOM via `RenderCommit`s and one-way `attr(name [type(<type>)][, fallback])` reads on the same element (e.g., `padding(attr(data-pad, 14))`, `sheet(isPresented: attr(showSheet), content: :details)`, `searchable(text: attr(query))`).
-2. **Upward (One-Way DOM Events Only):** Native controls and framework APIs that internally accept a toolkit binding (such as SwiftUI's `Binding<Bool>` on `.sheet(isPresented:)` or `Binding<String>` on `.searchable(text:)`) MUST wrap that binding in a one-way adapter whose getter reads the authoritative DOM attribute and whose setter **MUST NEVER** mutate the DOM attribute directly. Instead, the setter ONLY dispatches a standard upward DOM event (`change`, `input`, `dismiss` / `close`, `activate`, `submit`) via `InputEvent.EditControl` or `InputEvent.CustomEvent`.
+2. **Upward (One-Way DOM Events Only):** Native controls and framework APIs that internally accept a toolkit binding (such as SwiftUI's `Binding<Bool>` on `.sheet(isPresented:)` or `Binding<String>` on `.searchable(text:)`) MUST wrap that binding in a one-way adapter whose getter reads the authoritative DOM attribute and whose setter **MUST NEVER** mutate the DOM attribute directly. Instead, the setter ONLY dispatches a standard upward DOM event (`input`, `change`, `click`, `dismiss`, `submit`) via `InputEvent.EditControl` or `InputEvent.CustomEvent`.
+   - A text that comes from an attribute, as in `searchable(text: attr(query))`, has no edit numbers. While the user types there, the client ignores a new value of the attribute if it is a text that the user has typed before, because it answers an older edit. Every other value counts at once, but while the user composes a word with an input method, it waits until the word is finished. When the user leaves the field, it shows the attribute.
 3. **Engine/JS/Server as Single Source of Truth:** The web engine, page JavaScript, or server decides whether to accept, reject, or transform the user interaction and emit the next `RenderCommit` updating the element's attributes or `ControlState`.
 4. **Prohibition:** Two-way client-side data binding (including `$`-prefixed attribute bindings, client-side optimistic DOM attribute writebacks, or synthetic attribute-change auto-mutations) is **STRICTLY FORBIDDEN** in all Fyre client runtimes.
+
+### 6.4 Calling the App From a Script
+
+A script reaches native code through one object, `fyre`. Every call returns a promise.
+
+```js
+await fyre.call("deleteDraft", { id: 5 });      // A function that the app has registered
+const { text } = await fyre.clipboard.read();   // A capability of the device
+await player.pause();                           // A method of a custom element
+
+fyre.withAnimation(".bouncy", () => {           // Animates everything that the function changes
+  toast.remove();
+});
+```
+
+- Only pages of the app's own sites (§7.1) can call the app. Some calls also need a tap: reading the clipboard, for example, or picking a file.
+- A call that is refused or fails rejects its promise with a `DOMException`. [Section 7.4 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#74-strict-unidirectional-data-flow-attr-customevent--nativefunction) names the errors, and section 8.2 lists the capabilities with their arguments.
+- `fyre.withAnimation` takes an animation in the syntax of the dialect, as in `animation(.bouncy)`. Elements that are added or removed run their `transition` in it.
 
 ---
 
@@ -398,6 +457,19 @@ Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `win
 - **Same-document / History transitions** (`pushState`, `replaceState`, `popstate`) coordinate natively with the client's navigation stack (`NavigationStack` / Jetpack Navigation).
 - **Interactive swipe-back / Back button** invokes `history.back()` in the engine; clients SHOULD snapshot outgoing views during interactive pop animations so transitions remain 60/120 fps without mutating the live DOM prematurely.
 
+#### Links to Other Websites
+
+An app shows only its own sites: the site of the first address that it opens, and those that its developer adds. All of them use `https`. Every other website opens in the browser of the system, where the user sees its address.
+
+| | Leads to one of the app's own sites | Leads to another website |
+|---|---|---|
+| `<Link destination="…">`, also inside `<Text>` | Opens in the browser | Opens in the browser |
+| `<NavigationLink destination="…">` | Stays in the app | Opens in the browser |
+| `window.location`, a redirect | Stays in the app | Opens in the browser, but only right after a tap |
+| `window.open` | Opens a new window of the app, but only right after a tap | Opens in the browser, but only right after a tap |
+
+A link needs no attribute for this. A device without a browser, such as an Apple TV, shows the address instead.
+
 ### 7.2 Presentation Hints
 
 Navigation commits MAY carry optional presentation hints (via HTTP header, link attribute, or engine navigation event):
@@ -409,9 +481,9 @@ Navigation commits MAY carry optional presentation hints (via HTTP header, link 
 
 ### 7.3 Deep Links, Multi-Window & State Restoration
 
-- **Deep Links / Universal Links:** Native clients validate incoming URLs (scheme/host allowlist, rejecting path traversal and dangerous schemes) before navigating the active tab.
+- **Deep Links / Universal Links:** Native clients validate incoming URLs (only the app's own sites, rejecting path traversal and dangerous schemes) before navigating the active tab.
 - **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback.
-- **State Restoration:** Native clients MAY persist a bounded (≤ 64 KB) snapshot of active URL, title, and scroll offsets in platform scene storage (`@SceneStorage` / `NSUserActivity`) with strict URL-scheme and schema-version validation on restore.
+- **State Restoration:** Native clients MAY persist a bounded (≤ 64 KB) snapshot of active URL, title, and scroll offsets in platform scene storage (`@SceneStorage` / `NSUserActivity`) with strict schema-version validation on restore. Only an address of the app's own sites is restored.
 
 ---
 
@@ -441,7 +513,7 @@ VML elements support standard WAI-ARIA attributes across all dialects:
 
 Because headless web engines like Crane do not perform native UI layout, native clients report measured layout geometry back to the engine through a lock-free snapshot:
 
-- Per-node frame (`x`, `y`, `width`, `height`), visibility (`isRendered`), paint/z-order (for `elementFromPoint` hit testing), and flattened rendered text (for `innerText`).
+- Per-node frame (`x`, `y`, `width`, `height`), visibility (`isRendered`), paint/z-order (for `elementFromPoint` hit testing), and flattened rendered text (for `innerText`). The client measures them when the engine asks, because a script does, and not at every scroll step.
 - Scroll container metrics (`offsetX`, `offsetY`, `contentWidth`, `contentHeight`, `viewportWidth`, `viewportHeight`) plus programmatic `scrollTo` and `scrollIntoView` execution.
 - Viewport dimensions, scale factor, physical CSS Environment Variables Level 1 safe-area insets (`safe-area-inset-top`, `safe-area-inset-right`, `safe-area-inset-bottom`, `safe-area-inset-left`), and `keyboard_height` (RTL-safe, exposed to CSS `env()` and `ResizeObserver` / `IntersectionObserver`).
 
@@ -449,38 +521,44 @@ Because headless web engines like Crane do not perform native UI layout, native 
 
 ## 9. VML Core Document Grammar (EBNF)
 
+The grammar is ISO EBNF with three additions: `X?` is the same as `[ X ]`, `&( X )` says that X has to follow and is not part of the match, and `/…/` is a regular expression. The rules of XML that a grammar cannot say apply as well: the two tags of an element have the same name, no attribute is there twice, text does not contain `]]>`, and `&#0;` is no character.
+
 ```ebnf
-Document        = [ BOM ] , { Misc } , [ DoctypeDecl , { Misc } ] , RootElement , { Misc } ;
+Document        = [ BOM ] , { Misc } , [ DoctypeDecl , { Misc } ] , VMLElement , { Misc } ;
+Fragment        = { Misc } , Element , { Misc | Element } ;   (* An update of a part of the page, Section 2.2 *)
 
-DoctypeDecl     = "<!" , DoctypeKW , S , DoctypeName , [ S ] , ">" ;
-DoctypeKW       = ("D"|"d") , ("O"|"o") , ("C"|"c") , ("T"|"t") , ("Y"|"y") , ("P"|"p") , ("E"|"e") ;
-DoctypeName     = "vml" | ( DialectName , "+vml" ) ;
-DialectName     = AsciiLower , { AsciiLower | Digit | "-" } ;
+DoctypeDecl     = /<!doctype/i , S , DoctypeName , [ S ] , ">" ;
+DoctypeName     = /([a-z][a-z0-9-]*\+)?vml/i ;         (* The dialect, unless the page fits every dialect *)
 
-RootElement     = VMLElement | Element ;              (* Element alone permitted in Fragment mode *)
 VMLElement      = "<vml" , Attributes , ">" , { Misc } , [ HeadElement , { Misc } ] ,
                   [ BodyElement , { Misc } ] , "</vml>" ;
 HeadElement     = "<head" , Attributes , ( "/>" | ">" , { HeadChild } , "</head>" ) ;
 BodyElement     = "<body" , Attributes , ( "/>" | ">" , { Node } , "</body>" ) ;
 
-HeadChild       = Element | Comment | S ;             (* title, meta, link, style, script, template, FontFace, or lifecycle template *)
-Node            = Element | Text | CDATA | Comment ;
+HeadChild       = Element | RawTextElement | Misc ;   (* title, meta, link, style, script, FontFace, or a lifecycle template *)
+Node            = Element | RawTextElement | Text | CDATA | Misc ;
+
+(* No markup and no entities inside *)
+RawTextElement  = "<style" , Attributes , ( "/>" | ">" , /((?!<\/style[\s>]).)*/s , "</style" , [ S ] , ">" )
+                | "<script" , Attributes , ( "/>" | ">" , /((?!<\/script[\s>]).)*/s , "</script" , [ S ] , ">" ) ;
 
 Element         = "<" , Name , Attributes , ( "/>" | ">" , { Node } , "</" , Name , ">" ) ;
 Attributes      = { S , Attribute } , [ S ] ;
 Attribute       = Name , [ S ] , "=" , [ S ] , AttrValue ;
-AttrValue       = '"' , { Char - ('<' | '&' | '"') | EntityRef } , '"'
-                | "'" , { Char - ('<' | '&' | "'") | EntityRef } , "'" ;
+AttrValue       = '"' , { /[^<&"]+/ | EntityRef } , '"'
+                | "'" , { /[^<&']+/ | EntityRef } , "'" ;
+Text            = ( /[^<&]+/ | EntityRef ) , { /[^<&]+/ | EntityRef } ;
 
-Name            = NameStartChar , { NameChar } ;      (* Case-sensitive XML Name *)
+Name            = /[A-Za-z_:][\w:.-]*/ ;              (* An XML Name, in upper and lower case *)
 EntityRef       = "&amp;" | "&lt;" | "&gt;" | "&quot;" | "&apos;"
-                | "&#" , Digit , { Digit } , ";"
-                | "&#x" , HexDigit , { HexDigit } , ";" ;
+                | /&#[0-9]+;/ | /&#x[0-9A-Fa-f]+;/ ;
 
-Comment         = "<!--" , { Char } , "-->" ;         (* Without "--" inside *)
-CDATA           = "<![CDATA[" , { Char } , "]]>" ;
+Comment         = "<!--" , /((?!--).)*/s , "-->" ;
+CDATA           = "<![CDATA[" , /((?!]]>).)*/s , "]]>" ;
 Misc            = Comment | PI | S ;
-PI              = "<?" , Name , { Char } , "?>" ;     (* Must not contain DTD declarations *)
+PI              = "<?" , Name , /((?!\?>).)*/s , "?>" ;   (* Without a declaration of a DTD *)
+S               = /[ \t\r\n]+/ ;
+BOM             = /\ufeff/ ;
 ```
 
 ---
@@ -509,6 +587,7 @@ Element names MUST match their exact PascalCase SwiftUI type names (e.g., `<Text
    - `tag` — Selection identity (`.tag(...)`) for `<Picker>`, `<TabView>`, `<List>`.
    - `template` — Declares the element as a named slot child (Section 12) or `<head>` lifecycle template (Section 5.3).
    - `style` — SwiftUI view modifier chain (Section 11).
+   - `role` — On `<Button>` (`destructive`, `cancel`, `close`, `confirm`) and `<Tab>` (`search`) it is the role of SwiftUI. VoiceOver already knows that these are a button and a tab. On every other element it is the ARIA role (Section 8.1).
    - `action` — Local offline lifecycle action (`retry`, `reload`, `back`) inside `<head>` lifecycle templates only (Section 5.6).
    - `context` — Dynamic lifecycle context binding (`errorMessage`, `statusCode`, `failedURL`) inside `<head>` lifecycle templates only (Section 5.6).
 
@@ -518,27 +597,27 @@ Element names MUST match their exact PascalCase SwiftUI type names (e.g., `<Text
 
 ### 11.1 Canonical Modifier Separators (Resolving VML 1.0's Contradiction)
 
-VML 2.1 standardizes on **two equivalent, unambiguous top-level separators** inside `style="..."`:
+VML standardizes on **two equivalent, unambiguous top-level separators** inside `style="..."`:
 
 1. **Dot-Chaining (Swift-native, RECOMMENDED):**
    ```xml
    <Text style="font(.title).bold().foregroundStyle(.blue).padding(.horizontal, 12)">Hello</Text>
    <Text style=".font(.title).bold().padding(8)">Leading dot also valid</Text>
    ```
-2. **Semicolon / Newline Separation (CSS-familiar):**
+2. **Semicolon Separation (CSS-familiar):**
    ```xml
    <Text style="font(.title); bold(); foregroundStyle(.blue); padding(.horizontal, 12)">Hello</Text>
    ```
 
-- **Top-level comma separation** (`style="font(.title), bold()"`, which appeared inconsistently in VML 1.0 examples) is **DEPRECATED and non-conforming** in VML 2.1 because commas separate modifier arguments.
-- **Whitespace is permissive:** Spaces and newlines around `(`, `)`, `,`, `:`, `;`, and `.` are permitted (reversing VML 1.0 §6.2's brittle whitespace restrictions).
+- **Top-level comma separation** (`style="font(.title), bold()"`, which appeared inconsistently in VML 1.0 examples) is **DEPRECATED and non-conforming** in VML because commas separate modifier arguments.
+- **Whitespace is permissive:** Spaces and newlines around `(`, `)`, `,`, `:`, `;`, and `.` are permitted (reversing VML 1.0 §6.2's brittle whitespace restrictions). A line break alone does not separate two modifiers, because XML turns it into a space.
 
 ### 11.2 Modifier Application Order & Context-Specific Modifiers
 
-Modifiers execute strictly left-to-right. On views with SwiftUI context-specific modifier overloads (`<Text>`, `<Image>`, `<AsyncImage>`, and `Shape` elements such as `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<UnevenRoundedRectangle>`):
+Modifiers execute left-to-right, with one exception. On views with SwiftUI context-specific modifier overloads (`<Text>`, `<Image>`, `<AsyncImage>`, and `Shape` elements such as `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<UnevenRoundedRectangle>`):
 
-- Context-specific modifiers (e.g., `bold()`, `italic()`, `font(...)` on `<Text>`; `resizable()`, `renderingMode(...)` on `<Image>`; `fill(...)`, `stroke(...)`, `trim(...)` on shapes) MUST appear **before** general `View` modifiers (e.g., `padding(...)`, `background(...)`, `frame(...)`).
-- If a context-specific modifier appears after a `View`-only modifier, the client MUST emit a diagnostic warning (`FYRE-MOD-003`) and skip or fall back safely without crashing.
+- Context-specific modifiers (e.g., `bold()`, `italic()` on `<Text>`; `resizable()`, `renderingMode(...)` on `<Image>`; `fill(...)`, `stroke(...)`, `trim(...)` on shapes) run **before** general `View` modifiers (e.g., `padding(...)`, `background(...)`, `frame(...)`), wherever they are written. Each of the two groups keeps its order. This does not depend on stylesheets ([VSS, Section 11](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#11-dialect-post-processing-contracts)).
+- If a context-specific modifier does not exist for the element, the client MUST emit a diagnostic warning (`FYRE-MOD-003`) and skip it without crashing.
 
 ### 11.3 Expressions Inside `style="..."`
 
@@ -546,12 +625,12 @@ Modifiers execute strictly left-to-right. On views with SwiftUI context-specific
 2. **Member Chains & Initializers:** `.blue.opacity(0.5)`, `Color.red`, `SwiftUI.Alignment.leading`, `EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)`, `.linearGradient(colors: [.blue, .purple], startPoint: .top, endPoint: .bottom)`, `.rect(cornerRadius: 12, style: .continuous)`.
 3. **Arrays, Tuples & Ranges:** `[.red, .blue]`, `(x: 0, y: 1, z: 0)`, `0...100`, `1..<5`.
 4. **Key Paths:** `\.colorScheme`, `\EnvironmentValues.locale`.
-5. **CSS Color & Angle Shorthands:** `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`, `rgb(r, g, b)`, `rgba(r, g, b, a)`, `hsl(h, s%, l%)`, and `45deg` (equivalent to `.degrees(45)`).
+5. **CSS Color & Angle Shorthands:** `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`, `rgb(r, g, b)`, `rgba(r, g, b, a)`, `hsl(h, s%, l%)`, `hsla(h, s%, l%, a)`, and `45deg` (equivalent to `.degrees(45)`).
 6. **One-Way Attribute Reads (`attr(...)`):**
-   - Syntax: `attr(name)`, `attr(name, fallback)`, `attr(name type(<type>))`, `attr(name type(<type>), fallback)`.
-   - Canonical supported types (10 types, unified with VSS 1.1): `<string>`, `<number>`, `<integer>`, `<length>`, `<angle>`, `<color>`, `<url>`, `<boolean>`, `<ident>`, `*`.
-   - Reads an attribute on the **same element only** (never ancestors/siblings) as a **strictly one-way downward read** (e.g., `padding(attr(data-pad, 14))`, `sheet(isPresented: attr(showSheet), content: :details)`, `searchable(text: attr(query))`). If the attribute is missing, evaluates `fallback` (or logs a warning and returns `nil`).
-   - When a SwiftUI modifier internally takes a `Binding<T>` (such as `.sheet(isPresented:)` or `.searchable(text:)`), its adapter reads the DOM attribute one-way and its setter ONLY dispatches standard upward DOM events (`dismiss`/`close`, `input`, `change`) — NEVER mutating the DOM attribute client-side (Section 6.3).
+   - Syntax: `attr(name)`, `attr(name, fallback)`, `attr(name type(number))`, `attr(name type(number), fallback)`.
+   - Types: `string`, `number`, `integer`, `length`, `angle`, `color`, `boolean`, `ident`, `*`. In a stylesheet they can also be written as in CSS, with angle brackets (`type(<number>)`). [VSS, Section 8.3](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#83-attr-dom-attribute-substitution-vss-core) says what each of them does, and what happens without a type.
+   - Reads an attribute on the **same element only** (never ancestors/siblings) as a **strictly one-way downward read** (e.g., `padding(attr(data-pad, 14))`, `sheet(isPresented: attr(showSheet), content: :details)`, `searchable(text: attr(query))`). If the attribute is missing or does not fit the type, the `fallback` is used. Without one, the modifier is skipped with a warning.
+   - When a SwiftUI modifier internally takes a `Binding<T>` (such as `.sheet(isPresented:)` or `.searchable(text:)`), its adapter reads the DOM attribute one-way and its setter ONLY dispatches standard upward DOM events (`dismiss`, `input`, `change`) — NEVER mutating the DOM attribute client-side (Section 6.3).
 7. **Template Slot References (`:slotName`):**
    - Canonical syntax: `:slotName` (e.g., `overlay(alignment: .topTrailing, content: :badge)`).
    - Clients SHOULD also accept bare identifier `slotName` (`content: badge`) for backward compatibility with existing Fyre templates.
@@ -559,9 +638,14 @@ Modifiers execute strictly left-to-right. On views with SwiftUI context-specific
 
 ### 11.4 SwiftUI `style` Grammar (EBNF)
 
+`TokenDecl`, `reset` and `VarCall` mean the same as in a stylesheet ([VSS](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md), Sections 7.3 and 8).
+
 ```ebnf
-Style           = [ WS ] , [ Chain , { ChainSep , Chain } ] , [ ChainSep ] , [ WS ] ;
-ChainSep        = WS? , ( ";" | NL ) , WS? ;
+Style           = WS? , [ StyleItem , { StyleSep , StyleItem } , StyleSep? ] , WS? ;
+StyleSep        = WS? , ";" , WS? ;
+StyleItem       = TokenDecl | "reset" | VarCall | Chain ;     (* A VarCall that holds a whole chain *)
+TokenDecl       = "--" , CssName , WS? , ":" , TokenValue ;
+TokenValue      = { /[^;"'()[\]{}]+/ | StringLit | "(" , TokenValue , ")" | "[" , TokenValue , "]" | "{" , TokenValue , "}" } ;
 Chain           = [ "." ] , ModCall , { WS? , "." , WS? , ModCall } ;
 ModCall         = IDENT , WS? , "(" , WS? , [ ArgList ] , WS? , ")" ;
 
@@ -575,6 +659,7 @@ PostfixExpr     = PrimaryExpr , { WS? , "." , WS? , IDENT , [ WS? , "(" , WS? , 
 
 PrimaryExpr     = SlotRef
                 | AttrCall
+                | VarCall
                 | KeyPath
                 | CssColor
                 | AngleDeg
@@ -589,22 +674,28 @@ PrimaryExpr     = SlotRef
                 | IDENT ;
 
 SlotRef         = ":" , IDENT ;
-AttrCall        = "attr" , WS? , "(" , WS? , IDENT ,
+AttrCall        = "attr" , WS? , "(" , WS? , CssName ,
                   [ WS , "type(" , WS? , AttrType , WS? , ")" ] ,
                   [ WS? , "," , WS? , Expr ] , WS? , ")" ;
-AttrType        = "<string>" | "<number>" | "<integer>" | "<length>" | "<angle>"
-                | "<color>" | "<url>" | "<boolean>" | "<ident>" | "*" ;
+VarCall         = "var" , WS? , "(" , WS? , "--" , CssName , [ WS? , "," , WS? , Expr ] , WS? , ")" ;
+AttrType        = "string" | "number" | "integer" | "length" | "angle"
+                | "color" | "boolean" | "ident" | "*" ;
 KeyPath         = "\" , [ IDENT ] , "." , IDENT , { "." , IDENT } ;
-CssColor        = "#" , HexDigits3to8
-                | ("rgb" | "rgba" | "hsl" | "hsla") , "(" , ArgList , ")" ;
+CssColor        = /#([0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})(?!\w)/
+                | ( "rgb" | "rgba" | "hsl" | "hsla" ) , "(" , WS? , ColorPart , { WS? , "," , WS? , ColorPart } , WS? , ")" ;
+ColorPart       = Number , [ "%" ] | AttrCall | VarCall ;
 AngleDeg        = Number , "deg" ;
 MemberLead      = "." , IDENT , [ WS? , "(" , WS? , [ ArgList ] , WS? , ")" ] ;
 FuncCall        = IDENT , WS? , "(" , WS? , [ ArgList ] , WS? , ")" ;
 ArrayLit        = "[" , WS? , [ Expr , { WS? , "," , WS? , Expr } ] , WS? , "]" ;
 TupleOrGroup    = "(" , WS? , ArgList , WS? , ")" ;
-StringLit       = '"' , { DQuotedChar } , '"' | "'" , { SQuotedChar } , "'" ;
-Number          = [ "-" | "+" ] , ( Digits , [ "." , Digits ] | "." , Digits ) ;
+StringLit       = /"([^"\\\r\n]|\\.)*"/ | /'([^'\\\r\n]|\\.)*'/ ;
+Number          = /[-+]?([0-9]+(\.[0-9]+)?|\.[0-9]+)/ ;
 BoolLit         = "true" | "false" ;
+
+IDENT           = /[A-Za-z_]\w*/ ;
+CssName         = /[A-Za-z_][\w-]*/ ;
+WS              = /[ \t\r\n]+/ ;
 ```
 
 Parsers MUST enforce bounded nesting depth (RECOMMENDED: 64) and bounded AST node count (RECOMMENDED: 1,024 nodes per `style` attribute).
@@ -622,16 +713,25 @@ Parsers MUST enforce bounded nesting depth (RECOMMENDED: 64) and bounded AST nod
 
 ### 12.2 Standard View & Modifier Slots
 
+Children without a `template` attribute belong to `content`. An element without that slot puts them into `label`, and `<Label>` puts them into `title`.
+
 | Host Element / Modifier | Standard Slot Names |
 |---|---|
-| `<Section>` | `header`, `footer`, default children (`content`) |
+| `<ControlGroup>`, `<DisclosureGroup>`, `<GroupBox>`, `<LabeledContent>`, `<Menu>`, `<Picker>`, `<Tab>`, `<ToolbarItemGroup>` | `label`, `content` |
+| `<Section>` | `header`, `footer`, `content` |
+| `<TabSection>` | `header`, `content` (`<Tab>` elements) |
+| `<NavigationSplitView>` | `sidebar`, `content`, `detail` |
 | `<NavigationLink>` | `label`, `destination` (for inline static links; URL links use `destination="/path"`) |
-| `<DisclosureGroup>`, `<Menu>`, `<GroupBox>`, `<LabeledContent>` | `label`, default children (`content`) |
+| `<Table>` | `columns` (`<TableColumn>` elements), `rows` (`<TableRow>` elements). Without them, the children are sorted by their names. |
+| `<Label>` | `title`, `icon` |
+| `<ContentUnavailableView>` | `label`, `description`, `actions` |
 | `<Gauge>` | `label`, `currentValueLabel`, `minimumValueLabel`, `maximumValueLabel` |
+| `<ProgressView>` | `label`, `currentValueLabel` |
 | `<Slider>` | `label`, `minimumValueLabel`, `maximumValueLabel` |
+| `<ShareLink>` | `label` |
+| `<SharePreview>` | `image`, `icon` |
 | `<AsyncImage>` | `phase.empty`, `phase.success` (containing `<AsyncImage image="true" .../>`), `phase.failure` |
-| `<Tab>` | `label`, default children (`content`) |
-| `<TabSection>` | `header`, `<Tab>` children |
+| `<Model3D>`, `<RealityView>` | `phase.empty`, `phase.failure` |
 | `overlay`, `background`, `safeAreaInset`, `sheet`, `fullScreenCover`, `popover`, `inspector`, `toolbar` | Referenced via `:slotName` (e.g., `overlay(alignment: .topTrailing, content: :badge)`). Multiple direct children sharing the same `template` name are collected in document order (multi-valued slots). |
 
 ---
@@ -645,20 +745,24 @@ Parsers MUST enforce bounded nesting depth (RECOMMENDED: 64) and bounded AST nod
 | **Text & Typography** | `<Text>`, `<Label>`, `<TextField>`, `<SecureField>`, `<TextEditor>` (supports `rich="true"` / `format="markdown"` on iOS/macOS/visionOS 26+) |
 | **Images & Media** | `<Image>` (`systemName`, `name`, `variableValue`, `decorative`), `<AsyncImage>` (`url`/`src`, `scale`, phase templates) |
 | **Layout Containers** | `<VStack>`, `<HStack>`, `<ZStack>`, `<LazyVStack>`, `<LazyHStack>`, `<Grid>`, `<GridRow>`, `<LazyVGrid>`, `<LazyHGrid>`, `<ViewThatFits>`, `<ScrollView>` (`axis` / `axes`, `showsIndicators`, `scrollPosition`), `<Group>`, `<Spacer>`, `<Divider>`, `<NamespaceContext>` |
-| **Collections & Tables** | `<List>`, `<Form>`, `<Section>`, `<DisclosureGroup>`, `<GroupBox>`, `<LabeledContent>`, `<Table>`, `<TableColumn>`, `<TableRow>`, `<ControlGroup>`, `<OutlineGroup>` |
+| **Collections & Tables** | `<List>`, `<Form>`, `<Section>`, `<DisclosureGroup>`, `<GroupBox>`, `<LabeledContent>`, `<Table>`, `<TableColumn>`, `<TableRow>`, `<ControlGroup>` |
 | **Navigation & Tabs** | `<NavigationStack>`, `<NavigationSplitView>`, `<NavigationLink>`, `<TabView>`, `<Tab>` (`title`, `value`, `systemImage`, `image`, `badge`, `role="search"`), `<TabSection>` (`header`), `<HSplitView>`, `<VSplitView>` |
 | **Liquid Glass (OS 26+)** | `<GlassEffectContainer spacing="...">` (material/transparent fallback on pre-26 & visionOS) |
-| **Controls & Pickers** | `<Button>`, `<Toggle>`, `<Slider>` (`in`, `min`/`lowerBound`, `max`/`upperBound`, `step`), `<Stepper>`, `<Picker>`, `<DatePicker>`, `<MultiDatePicker>`, `<ColorPicker>`, `<Menu>`, `<Link>`, `<ShareLink>`, `<PasteButton>`, `<EditButton>`, `<RenameButton>`, `<SignInWithAppleButton>`, `<TextFieldLink>` |
+| **Controls & Pickers** | `<Button>`, `<Toggle>`, `<Slider>` (`in`, `min`/`lowerBound`, `max`/`upperBound`, `step`), `<Stepper>`, `<Picker>`, `<DatePicker>`, `<MultiDatePicker>`, `<ColorPicker>`, `<Menu>`, `<Link>`, `<ShareLink>`, `<PasteButton>`, `<EditButton>` (iOS, iPadOS and visionOS), `<RenameButton>` (runs the `renameAction` on it or on a view around it), `<SignInWithAppleButton>` (see below), `<TextFieldLink>` |
 | **Indicators & States** | `<ProgressView>`, `<Gauge>`, `<ContentUnavailableView>` |
-| **Shapes & Graphics** | `<Color>`, `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<UnevenRoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<LinearGradient>`, `<RadialGradient>`, `<AngularGradient>`, `<MeshGradient>`, `<Canvas>` |
+| **Shapes & Graphics** | `<Color>`, `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<UnevenRoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<ContainerRelativeShape>` (the shape that `containerShape` gives to a view around it), `<LinearGradient>` (`startPoint`, `endPoint`), `<RadialGradient>` (`center`, `startRadius`, `endRadius`), `<AngularGradient>` (`center`, and `angle` or `startAngle` with `endAngle`), `<EllipticalGradient>` (`center`, `startRadiusFraction`, `endRadiusFraction`), `<MeshGradient>` (`width`, `height`, `points` or `bezierPoints`, `colors`, `background`, `smoothsColors`, `colorSpace`) |
 | **Toolbars** | `<ToolbarItem>`, `<ToolbarItemGroup>`, `<ToolbarTitleMenu>` |
 | **visionOS Spatial** | `<RealityView>`, `<Model3D>`, `<Box>`, `<Sphere>`, `<Cylinder>`, `<Cone>`, `<Text3D>` |
+
+- **Gradients:** The first four take their colors from `gradient="Gradient(colors: [.red, .blue])"`, `colors="[.red, .blue]"` or `stops="[.init(color: .red, location: 0)]"`. Values are written as in a `style`. A left-out attribute means `startPoint=".leading"`, `endPoint=".trailing"`, `center=".center"`, `startRadius="0"`, `endRadius="100"`, `angle=".zero"`, `startAngle=".zero"`, `endAngle=".degrees(360)"`, `startRadiusFraction="0"` and `endRadiusFraction="0.5"`. A `<MeshGradient>` needs width × height points, such as `[[0, 0], [1, 0], [0, 1], [1, 1]]`, and as many colors.
+- **`<SignInWithAppleButton>`** has the attributes `type` (`signIn`, `signUp`, `continue`), `requestedScopes` (`[.fullName, .email]`), `nonce` and `state`. When the user has decided, it sends one event: `success` with `{"authorization": {"code", "id_token", "state"}, "user": {"name": {"firstName", "lastName"}, "email"}}`, as Apple's JavaScript library has it, or `failure` with `{"error"}`. Clients MUST NOT log any of these values.
+- **Not in a page:** `Canvas` draws with code, and `ForEach` and `OutlineGroup` make views from data. A page writes the shapes and the elements themselves, and nested `<DisclosureGroup>` elements for a tree.
 
 ### 13.2 Key Modern Modifier Groups
 
 - **Layout & Chrome:** `padding`, `frame`, `fixedSize`, `layoutPriority`, `offset`, `position`, `zIndex`, `ignoresSafeArea`, `safeAreaInset`, `containerRelativeFrame`, `navigationTitle`, `navigationSubtitle`, `toolbar`, `searchable`, `refreshable`, `badge`.
 - **Appearance & Liquid Glass (OS 26+):** `foregroundStyle`, `background`, `overlay`, `clipShape`, `mask`, `opacity`, `blur`, `shadow`, `tint`, `glassEffect(...)`, `glassEffectID(_:in:)`, `glassEffectUnion(id:namespace:)`, `glassEffectTransition(.matchedGeometry | .materialize | .identity)` (gracefully degrading to `.regularMaterial` / passthrough on pre-26 and visionOS).
-- **Tab & Control Styles:** `buttonStyle`, `textFieldStyle`, `toggleStyle`, `pickerStyle`, `listStyle`, `tabViewStyle(.automatic | .sidebarAdaptable | .page | .tabBarOnly | .verticalPage | .grouped)`, `gaugeStyle`, `progressViewStyle`.
+- **Tab & Control Styles:** `buttonStyle`, `textFieldStyle`, `toggleStyle`, `pickerStyle`, `listStyle`, `tabViewStyle(.automatic | .sidebarAdaptable | .page | .tabBarOnly | .verticalPage | .grouped)`, `gaugeStyle`, `progressViewStyle`, `signInWithAppleButtonStyle(.black | .white | .whiteOutline)`.
 - **Declarative Animations & Motion:** `animation`, `transition`, `contentTransition`, `matchedGeometryEffect`, `symbolEffect`, `keyframeAnimator(keyframes: [...])`, `phaseAnimator(phases: [...])`, `scrollTransition(...)` (all honoring `accessibilityReduceMotion` and finite numeric bounds).
 - **Presentation & Environment:** `sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `navigationTransition(.automatic | .zoom(sourceID:in:) | .crossFade)`, `matchedTransitionSource(id:in:)`, `environment(\.colorScheme | \.layoutDirection | \.isEnabled | \.locale, ...)`. A zoom starts at the source with the same ID and the same name after `in:`, also when the source is on another page of the same tab.
 
@@ -679,7 +783,7 @@ Clients MUST compile cleanly and degrade gracefully across all 6 Apple platforms
 | **`.badge(...)` on `<Tab>` / views** | iOS, iPadOS, macOS, visionOS; **unavailable on tvOS/watchOS** | Omitted cleanly without diagnostics on tvOS/watchOS. |
 | **Multi-window `window.open`** | macOS, iOS/iPadOS, visionOS | Falls back to host callback or in-place navigation on tvOS/watchOS. |
 | **Spatial 3D views (`<RealityView>`, `<Model3D>`, primitives)** | visionOS | Logs platform-unavailable warning or renders fallback children on non-visionOS targets; servers SHOULD negotiate tailored markup via `Accept: ...; target=visionos`. |
-| **Deprecated APIs** (`.cornerRadius()`, `.tabItem()`) | Deprecated in SwiftUI | Clients MAY support for backwards compatibility, but VML 2.1 documents SHOULD use `clipShape(.rect(cornerRadius: ...))` and `<Tab>` / `<TabSection>`. |
+| **Deprecated APIs** (`.cornerRadius()`, `.tabItem()`) | Deprecated in SwiftUI | Clients MAY support for backwards compatibility, but VML documents SHOULD use `clipShape(.rect(cornerRadius: ...))` and `<Tab>` / `<TabSection>`. |
 
 ---
 
@@ -706,7 +810,7 @@ Native apps MAY register custom views (`<ProfileCard>`, `<MapView>`, `<Chart>`) 
 
 ## 16. Complete Examples
 
-### 16.1 Live Login Screen (VML 2.1 with `<head>`, Lifecycle Templates, `<FontFace>`, and `<script>`)
+### 16.1 Live Login Screen (VML with `<head>`, Lifecycle Templates, `<FontFace>`, and `<script>`)
 
 ```xml
 <!doctype swiftui+vml>
@@ -746,9 +850,9 @@ Native apps MAY register custom views (`<ProfileCard>`, `<MapView>`, `<Chart>`) 
   </head>
   <body>
     <NavigationStack>
-      <!-- One-way read of showAlert; dismissing dispatches a standard upward `dismiss`/`close` DOM event -->
+      <!-- One-way read of showAlert; dismissing dispatches a `dismiss` event -->
       <VStack id="login-root" spacing="20" showAlert="false"
-              style='padding(.top, 40).navigationTitle("Sign In").alert("Error", isPresented: attr(showAlert type(<boolean>), false), actions: :alertActions, message: :alertMessage)'>
+              style='padding(.top, 40).navigationTitle("Sign In").alert("Error", isPresented: attr(showAlert type(boolean), false), actions: :alertActions, message: :alertMessage)'>
         <Image systemName="lock.circle.fill"
                style="resizable().frame(width: 72, height: 72).foregroundStyle(.blue)"/>
 
@@ -852,9 +956,9 @@ Because Part I (VML Core) is dialect-agnostic, Crane parses Jetpack VML (rendere
 
 # Appendix B: Current `FyreSwiftUI` Conformance Matrix
 
-Exact alignment of `fyre-swiftui` against VML 2.1.0:
+Exact alignment of `fyre-swiftui` against VML:
 
-| VML 2.1.0 Requirement | Status | Notes |
+| VML Requirement | Status | Notes |
 |---|---|---|
 | `<vml>` / `<head>` / `<body>` envelope + safe `<!doctype swiftui+vml>` | **Implemented** | `LocalVMLParser`, `NodeView`, `FyreTabSession` |
 | RFC 9110 `Accept: text/swiftui+vml; ...` (canonical targets + live sync) | **Implemented** | `FyreClientProfile`, `FyreView` |
@@ -866,9 +970,9 @@ Exact alignment of `fyre-swiftui` against VML 2.1.0:
 | Standard WAI-ARIA bridge, focus sync, scroll & geometry backchannel | **Implemented** | `FyreAccessibilityBridge`, `GeometrySnapshot` |
 | Modern OS 26 SwiftUI views (`GlassEffectContainer`, `TabSection`, rich `TextEditor`, declarative animations) | **Implemented** | Verified 0 warnings across all 5 Apple SDKs |
 | `:slotName` symbol syntax in `style="..."` | **Implemented** | `ModifierSyntaxParser`, `ViewReference` (accepts both `:slotName` and bare `slotName`) |
-| One-way `attr(name [type(<t>)][, fallback])` (10 unified types) in `style="..."` | **Implemented** | `ModifierParser.parse(_:resolvingAttributesOf:)` (strictly one-way attribute reads) |
+| One-way `attr(name [type(<t>)][, fallback])` (9 unified types) in `style="..."` | **Implemented** | `ModifierParser.parse(_:resolvingAttributesOf:)` (strictly one-way attribute reads) |
 | Single-quoted strings, `#hex`/`rgb()`/`hsl()`, `45deg`, `.mix()` inside `style="..."` | **Implemented** | `ModifierSyntaxParser`, `Color`, `Angle` |
 | `<Slider in="0...1">`, `<Gauge in="0...1">`, `<ScrollView axis="...">` | **Implemented** | `FyreNumberParsing.parseNumericRange`, `Slider`, `Gauge`, `ScrollView` |
 | `environment(\.locale, ...)` | **Implemented** | `EnvironmentModifier` (`Locale(identifier:)`, `Locale(...)`, `.current`, `.autoupdatingCurrent`, string shorthand) |
-| External `<link rel="stylesheet" href="..."/>` & inline `<style>` (VSS 1.1.0) | **Implemented (Shared `crane-mock` `v0.3.0` + Bridge Contract)** | Shared Zig [`crane-mock`](https://github.com/fyre-project/crane-mock) (`LocalVSSParser`, `LocalVSSEngine`, `RenderCommit.styleTable`, `FyreDialectCapabilities`), SwiftUI §11 partitioning ([VSS 1.1.0](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)); live engine transport awaits Crane |
+| External `<link rel="stylesheet" href="..."/>` & inline `<style>` (VSS) | **Implemented (Shared `crane-mock` + Bridge Contract)** | Shared Zig [`crane-mock`](https://github.com/fyre-project/crane-mock) (`LocalVMLMockHost`, `RenderCommit.styleTable`, `FyreDialectCapabilities`), SwiftUI §11 partitioning ([VSS](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)); live engine transport awaits Crane |
 | Live `<script>`, Service Workers, Cache API, CDP/in-process bridge | **Awaiting Crane** | Supplied by the browser engine when integrated |
