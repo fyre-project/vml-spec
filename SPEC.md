@@ -134,7 +134,7 @@ A conforming full VML document:
 - SHOULD begin with a doctype (`<!doctype swiftui+vml>`, `<!doctype jetpack+vml>` or `<!doctype vml>`).
 - MUST have a single root `<vml>` element containing an optional `<head>` followed by `<body>` (Section 3.1).
 - MUST follow XML 1.0 well-formedness rules for element nesting, self-closing tags, quoted attribute values (`"..."` or `'...'`), and entity encoding, with one exception:
-  - The content of `<style>` and `<script>` is raw text, as in HTML. It ends at `</style` or `</script`, followed by white space or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, apart from white space around it, its markers are left out. The white space stays.
+  - The content of `<style>` and `<script>` is raw text, as in HTML. It ends at its own end tag, which is `</style` or `</script` followed by white space or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, apart from white space around it, its markers are left out. The white space stays.
 - MUST NOT contain XML DTD internal/external subsets (`[...]`, `SYSTEM`, `PUBLIC`), `<!ENTITY>`, `<!ATTLIST>`, `<!ELEMENT>`, or `<!NOTATION>` declarations.
 
 **Fragment Conformance:** Incremental server updates (e.g., LiveView diffs, htmx swaps, Turbo Streams, client-side `innerHTML` / `DOMParser` fragments) MAY omit `<!doctype ...>`, `<vml>`, `<head>`, and `<body>` and provide a bare view element tree (e.g., `<VStack>...</VStack>`).
@@ -536,9 +536,9 @@ BodyElement     = "<body" , Attributes , ( "/>" | ">" , { Node } , "</body>" ) ;
 HeadChild       = Element | RawTextElement | Misc ;   (* title, meta, link, style, script, FontFace, or a lifecycle template *)
 Node            = Element | RawTextElement | Text | CDATA | Misc ;
 
-RawTextElement  = "<" , RawTextName , Attributes , ( "/>" | ">" , RawText , "</" , RawTextName , [ S ] , ">" ) ;
-RawTextName     = "style" | "script" ;
-RawText         = /((?!<\/(style|script)[\s>]).)*/s ;   (* No markup and no entities *)
+(* No markup and no entities inside *)
+RawTextElement  = "<style" , Attributes , ( "/>" | ">" , /((?!<\/style[\s>]).)*/s , "</style" , [ S ] , ">" )
+                | "<script" , Attributes , ( "/>" | ">" , /((?!<\/script[\s>]).)*/s , "</script" , [ S ] , ">" ) ;
 
 Element         = "<" , Name , Attributes , ( "/>" | ">" , { Node } , "</" , Name , ">" ) ;
 Attributes      = { S , Attribute } , [ S ] ;
