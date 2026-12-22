@@ -657,10 +657,10 @@ Parsers MUST enforce bounded nesting depth (RECOMMENDED: 64) and bounded AST nod
 ### 13.2 Key Modern Modifier Groups
 
 - **Layout & Chrome:** `padding`, `frame`, `fixedSize`, `layoutPriority`, `offset`, `position`, `zIndex`, `ignoresSafeArea`, `safeAreaInset`, `containerRelativeFrame`, `navigationTitle`, `navigationSubtitle`, `toolbar`, `searchable`, `refreshable`, `badge`.
-- **Appearance & Liquid Glass (OS 26+):** `foregroundStyle`, `background`, `overlay`, `clipShape`, `mask`, `opacity`, `blur`, `shadow`, `tint`, `glassEffect(...)`, `glassEffectID(_:in:)`, `glassEffectUnion(id:namespace:)` (gracefully degrading to `.regularMaterial` / passthrough on pre-26 and visionOS).
+- **Appearance & Liquid Glass (OS 26+):** `foregroundStyle`, `background`, `overlay`, `clipShape`, `mask`, `opacity`, `blur`, `shadow`, `tint`, `glassEffect(...)`, `glassEffectID(_:in:)`, `glassEffectUnion(id:namespace:)`, `glassEffectTransition(.matchedGeometry | .materialize | .identity)` (gracefully degrading to `.regularMaterial` / passthrough on pre-26 and visionOS).
 - **Tab & Control Styles:** `buttonStyle`, `textFieldStyle`, `toggleStyle`, `pickerStyle`, `listStyle`, `tabViewStyle(.automatic | .sidebarAdaptable | .page | .tabBarOnly | .verticalPage | .grouped)`, `gaugeStyle`, `progressViewStyle`.
 - **Declarative Animations & Motion:** `animation`, `transition`, `contentTransition`, `matchedGeometryEffect`, `symbolEffect`, `keyframeAnimator(keyframes: [...])`, `phaseAnimator(phases: [...])`, `scrollTransition(...)` (all honoring `accessibilityReduceMotion` and finite numeric bounds).
-- **Presentation & Environment:** `sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `environment(\.colorScheme | \.layoutDirection | \.isEnabled | \.locale, ...)`.
+- **Presentation & Environment:** `sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `navigationTransition(.automatic | .zoom(sourceID:in:) | .crossFade)`, `matchedTransitionSource(id:in:)`, `environment(\.colorScheme | \.layoutDirection | \.isEnabled | \.locale, ...)`. A zoom starts at the source with the same ID and the same name after `in:`, also when the source is on another page of the same tab.
 
 ---
 
@@ -671,6 +671,9 @@ Clients MUST compile cleanly and degrade gracefully across all 6 Apple platforms
 | Feature | Availability | Required Fallback Behavior |
 |---|---|---|
 | **Liquid Glass** (`<GlassEffectContainer>`, `glassEffect`, `glassEffectID`, `glassEffectUnion`) | iOS 26+, macOS 26+, tvOS 26+, watchOS 26+; **unavailable on visionOS** | `<GlassEffectContainer>` renders children transparently; `glassEffect` degrades to `.background(.regularMaterial, in: shape)` (passthrough for `.identity`); `glassEffectID`/`glassEffectUnion` pass through cleanly. |
+| **`glassEffectTransition`** | iOS 26+, macOS 26+, tvOS 26+, watchOS 26+; **unavailable on visionOS** | Skipped with a diagnostic. |
+| **`navigationTransition(.zoom)`** | iOS 18+, tvOS 18+, watchOS 11+, visionOS 2+; **unavailable on macOS** | Skipped with a diagnostic. The page comes in as usual. |
+| **`navigationTransition(.crossFade)`** | iOS 27+, tvOS 27+, watchOS 27+, visionOS 27+; **unavailable on macOS** | Skipped with a diagnostic. The page comes in as usual. |
 | **Rich `<TextEditor rich="true">`** | iOS 26+, macOS 26+, visionOS 26+; unavailable on tvOS/watchOS | Falls back to plain `TextEditor(text:)` on OS 18–25 and `EmptyView()` on tvOS/watchOS. |
 | **`.tabViewStyle(.sidebarAdaptable)`** | iOS 18+, iPadOS 18+, macOS 15+, tvOS 18+, visionOS 2+; **unavailable on watchOS** | Degrades cleanly to `.automatic` on watchOS. |
 | **`.badge(...)` on `<Tab>` / views** | iOS, iPadOS, macOS, visionOS; **unavailable on tvOS/watchOS** | Omitted cleanly without diagnostics on tvOS/watchOS. |
