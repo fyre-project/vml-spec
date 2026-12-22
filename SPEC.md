@@ -197,7 +197,10 @@ A conforming VML client:
 ### 3.3 Entity Encoding & Whitespace
 
 - Required XML escapes in attribute values and text content: `&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;`, `"` → `&quot;` (inside double-quoted attributes), `'` → `&#39;` or `&apos;` (inside single-quoted attributes).
-- Text content preserves meaningful whitespace inside text-bearing elements (`<Text>`, `<Label>`, `<Button>`, `<TextEditor>`). Whitespace-only formatting text nodes between structural container elements (`<VStack>`, `<HStack>`, `<List>`, `<head>`, `<vml>`) SHOULD NOT generate spurious visual spacers.
+- White space in text content is space, tab, line feed and carriage return. Every other character is drawn as it is, the non-breaking space (`&#160;`) included.
+- Clients MUST draw text directly inside any element without the white space at its start and end, and each run of white space in between as one space. Text that is only white space draws nothing.
+- Inside `<Text>`, text next to an inline element (`<Text>`, `<Link>`, `<Image>`) keeps one space on that side if it has white space there. A nested `<Text>` or `<Link>` keeps one space at its own start and end, unless the white space there contains a line break. White space between two inline elements is one space, or nothing if it contains a line break.
+- Attribute values that hold text, such as `verbatim` on `<Text>` and `value` on `<TextField>` and `<TextEditor>`, and text that a user has edited keep every space and line break.
 - Attribute values are NOT whitespace-normalized except where individual numeric/enum parsers explicitly trim leading/trailing ASCII whitespace.
 
 ### 3.4 Boolean Attribute Semantics
