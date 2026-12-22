@@ -54,7 +54,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 | **Document Grammar (§3, §9)** | Conflicted between SGML and XML; used proprietary `<Style url="..."/>` and forbade `<script>`, `<link>`, `<meta>`, `<FontFace>`. | Strict XML 1.0 element/attribute rules + single safe subset-free `<!doctype ...>` preamble; **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) matched case-sensitively (`std.mem.eql`); drops `<Style>` in favor of `<link rel="stylesheet">` / `<style>`. |
 | **Lifecycle & Offline (§5)** | Listed 4 template names with no cold-start, override, PWA, or offline button rules. | Formal **4-tier cascade** (Live `<head>` → Persisted `<head>` → App-Bundled → Built-in) with strict canonical-origin (`scheme://host[:port]`) partitioning for Tiers 1 & 2, PWA Service Worker boundary, `presentation="automatic\|overlay\|replace"`, local `<Button action="retry\|reload\|back">`, and `<Text context="errorMessage\|statusCode\|failedURL">`. |
 | **Modifier Separators (§11.1)** | Contradicted itself (`;` in §6.2/§13.2 vs. `,` in §7.7/§10/§14). Rejected harmless spaces. | Canonical **dot-chaining** (`.font(.title).bold()`) or **semicolons** (`font(.title); bold()`). Top-level commas `,` are non-conforming. Whitespace around punctuation is permissive. |
-| **Data Flow, `attr()` & Slots (§6, §11, §12)** | Only `attr(...)` and `:slotName`. | **Strictly unidirectional Web / LiveView Native 0.4 model:** one-way downward DOM reads via `attr(name [type(<type>)][, fallback])` (10 unified types shared with VSS 1.1) and named template slots (`:slotName`); upward **DOM events only** (`input`, `change`, `click`, `dismiss`, `submit`). Two-way client-side data binding is **removed and FORBIDDEN**. |
+| **Data Flow, `attr()` & Slots (§6, §11, §12)** | Only `attr(...)` and `:slotName`. | **Strictly unidirectional Web / LiveView Native 0.4 model:** one-way downward DOM reads via `attr(name [type(<type>)][, fallback])` (9 unified types shared with VSS 1.1) and named template slots (`:slotName`); upward **DOM events only** (`input`, `change`, `click`, `dismiss`, `submit`). Two-way client-side data binding is **removed and FORBIDDEN**. |
 | **Unknown Elements (§15.2)** | Contradicted itself (`Group` + modifiers in §12.3.1 vs. `skip` in Appendix B.1). | Single rule: log warning (`FYRE-TAG-001` / `FYRE-TAG-002`), render children transparently inside a `Group` without distributing parent modifiers across unrelated children; split missing-slot (`FYRE-TAG-003`) from reserved-tag collision (`FYRE-TAG-004`). |
 | **SwiftUI Catalog (§13, §14)** | Pre-iOS 18 (deprecated `.tabItem`, missing Liquid Glass, `<TabSection>`, rich `TextEditor`, spatial views, declarative animations). | Updated through Apple OS 26 with explicit multi-platform degradation rules across all 6 Apple device targets. |
 | **Accessibility & Navigation (§7, §8)** | Accessibility punted to Appendix D; navigation only supported static inline destinations. | Standard WAI-ARIA mapping (14 standard attributes; no non-standard roles/attributes), focus sync, URL-driven navigation/history, presentation hints, deep links, and multi-window `window.open`. |
@@ -63,7 +63,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 
 1. **Strict Unidirectional Data Flow:** Removed all two-way client-side binding syntax (`$`-prefixed bindings), optimistic client-side attribute writebacks, and synthetic attribute-change auto-writebacks. Standardized downward `attr(...)` one-way reads and upward standard DOM events (`input`, `change`, `click`, `dismiss`, `submit`) with monotonic `edit_revision` reconciliation.
 2. **Exact 9 Reserved Envelope Tags:** Locked `vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template` as exact case-sensitive matches only (`std.mem.eql`), ensuring PascalCase `<Link>` and `<Title>` remain valid dialect elements; split `FYRE-TAG-003` (missing `:slot`) from `FYRE-TAG-004` (reserved envelope tag collision).
-3. **Unified `target`, `attr()`, Boolean, and WAI-ARIA Contracts:** Aligned the 19 canonical `target` tokens, 10 canonical `attr()` types (fixing `type(*)` in EBNF), strict presence vs. explicit boolean semantics, standard WAI-ARIA attributes, valid XML `<AsyncImage>` slot syntax, and canonical-origin partitioning for lifecycle templates across `vml-spec`, `vss-spec`, and `client-spec`.
+3. **Unified `target`, `attr()`, Boolean, and WAI-ARIA Contracts:** Aligned the 19 canonical `target` tokens, 9 canonical `attr()` types (fixing `type(*)` in EBNF), strict presence vs. explicit boolean semantics, standard WAI-ARIA attributes, valid XML `<AsyncImage>` slot syntax, and canonical-origin partitioning for lifecycle templates across `vml-spec`, `vss-spec`, and `client-spec`.
 
 ---
 
@@ -119,7 +119,8 @@ A conforming full VML 2.1 document:
 - MUST be UTF-8 encoded.
 - SHOULD begin with a safe VML doctype preamble (`<!doctype swiftui+vml>`, `<!doctype jetpack+vml>`, or `<!doctype vml>`).
 - MUST have a single root `<vml>` element containing an optional `<head>` followed by `<body>` (Section 3.1).
-- MUST follow XML 1.0 well-formedness rules for element nesting, self-closing tags, quoted attribute values (`"..."` or `'...'`), and entity encoding.
+- MUST follow XML 1.0 well-formedness rules for element nesting, self-closing tags, quoted attribute values (`"..."` or `'...'`), and entity encoding, with one exception:
+- The content of `<style>` and `<script>` is raw text, as in HTML. It ends at `</style` or `</script`, whatever the case of the letters, followed by white space, `/` or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, its markers are left out.
 - MUST NOT contain XML DTD internal/external subsets (`[...]`, `SYSTEM`, `PUBLIC`), `<!ENTITY>`, `<!ATTLIST>`, `<!ELEMENT>`, or `<!NOTATION>` declarations.
 
 **Fragment Conformance:** Incremental server updates (e.g., LiveView diffs, htmx swaps, Turbo Streams, client-side `innerHTML` / `DOMParser` fragments) MAY omit `<!doctype ...>`, `<vml>`, `<head>`, and `<body>` and provide a bare view element tree (e.g., `<VStack>...</VStack>`).
@@ -131,7 +132,7 @@ VML parsers MUST enforce the following security invariants before or during pars
 1. **XXE / Billion-Laughs Prohibition:** Parsers MUST reject all DTD subsets (`[`), external DTD identifiers (`SYSTEM`, `PUBLIC`), and markup declarations (`<!ENTITY`, `<!ATTLIST`, `<!ELEMENT`, `<!NOTATION`). Only the five predefined XML entities (`&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` plus `&#39;`) and valid numeric character references (`&#...;`, `&#x...;`) MAY be expanded.
 2. **Safe Doctype Allowance:** Parsers MUST permit at most ONE leading case-insensitive `<!doctype <name>>` preamble (after optional UTF-8 BOM, whitespace, XML declaration `<?xml ...?>`, or comments), where `<name>` matches `[A-Za-z][A-Za-z0-9+_-]*` (specifically `vml` or `<dialect>+vml`) with no extra tokens or subsets.
 3. **Bounded Recursion & Budgets:** Parsers, serializers, and renderers MUST traverse DOM trees iteratively (never risking stack overflow on deeply nested trees) and enforce bounded nesting depth and AST budgets on expression parsing.
-4. **URL Scheme Sanitization:** Clients MUST enforce strict per-context URL allowlists (`http`, `https`, `mailto`, `tel` for links; `http`, `https`, `data:image/*` for `<AsyncImage>`; `http`, `https`, `data:font/*` for `<FontFace>`; `http`, `https` only for `<ShareLink>` and navigation/deep links) and MUST unconditionally reject `file://`, `javascript:`, `vbscript:`, `intent://`, `data:text/html`, control characters (`\r`, `\n`, `\0`), protocol-relative bypasses (`//`), and path traversal (`..`, `%2e`).
+4. **Addresses:** Clients and engines MUST parse the address with the [WHATWG URL algorithm](https://url.spec.whatwg.org/), relative to the document or the stylesheet that it is written in, and check the result, not the text. So `../logo.png` and `//cdn.example/a.png` are ordinary addresses. [Section 5.3 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#53-safeattributes-sanitization-contract) lists the schemes that each kind of address allows. `file:`, `javascript:`, `vbscript:`, `intent:` and `data:text/html` are never allowed.
 
 ### 2.4 Client Conformance
 
@@ -499,8 +500,12 @@ VMLElement      = "<vml" , Attributes , ">" , { Misc } , [ HeadElement , { Misc 
 HeadElement     = "<head" , Attributes , ( "/>" | ">" , { HeadChild } , "</head>" ) ;
 BodyElement     = "<body" , Attributes , ( "/>" | ">" , { Node } , "</body>" ) ;
 
-HeadChild       = Element | Comment | S ;             (* title, meta, link, style, script, template, FontFace, or lifecycle template *)
+HeadChild       = Element | RawTextElement | Comment | S ;             (* title, meta, link, style, script, template, FontFace, or lifecycle template *)
 Node            = Element | Text | CDATA | Comment ;
+
+RawTextElement  = "<" , RawTextName , Attributes , ( "/>" | ">" , RawText , "</" , RawTextName , [ S ] , ">" ) ;
+RawTextName     = "style" | "script" ;
+RawText         = { Char } ;                          (* Without "</style" or "</script" inside; no markup, no entities *)
 
 Element         = "<" , Name , Attributes , ( "/>" | ">" , { Node } , "</" , Name , ">" ) ;
 Attributes      = { S , Attribute } , [ S ] ;
@@ -561,20 +566,20 @@ VML 2.1 standardizes on **two equivalent, unambiguous top-level separators** ins
    <Text style="font(.title).bold().foregroundStyle(.blue).padding(.horizontal, 12)">Hello</Text>
    <Text style=".font(.title).bold().padding(8)">Leading dot also valid</Text>
    ```
-2. **Semicolon / Newline Separation (CSS-familiar):**
+2. **Semicolon Separation (CSS-familiar):**
    ```xml
    <Text style="font(.title); bold(); foregroundStyle(.blue); padding(.horizontal, 12)">Hello</Text>
    ```
 
 - **Top-level comma separation** (`style="font(.title), bold()"`, which appeared inconsistently in VML 1.0 examples) is **DEPRECATED and non-conforming** in VML 2.1 because commas separate modifier arguments.
-- **Whitespace is permissive:** Spaces and newlines around `(`, `)`, `,`, `:`, `;`, and `.` are permitted (reversing VML 1.0 §6.2's brittle whitespace restrictions).
+- **Whitespace is permissive:** Spaces and newlines around `(`, `)`, `,`, `:`, `;`, and `.` are permitted (reversing VML 1.0 §6.2's brittle whitespace restrictions). A line break alone does not separate two modifiers, because XML turns it into a space.
 
 ### 11.2 Modifier Application Order & Context-Specific Modifiers
 
-Modifiers execute strictly left-to-right. On views with SwiftUI context-specific modifier overloads (`<Text>`, `<Image>`, `<AsyncImage>`, and `Shape` elements such as `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<UnevenRoundedRectangle>`):
+Modifiers execute left-to-right, with one exception. On views with SwiftUI context-specific modifier overloads (`<Text>`, `<Image>`, `<AsyncImage>`, and `Shape` elements such as `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<UnevenRoundedRectangle>`):
 
-- Context-specific modifiers (e.g., `bold()`, `italic()`, `font(...)` on `<Text>`; `resizable()`, `renderingMode(...)` on `<Image>`; `fill(...)`, `stroke(...)`, `trim(...)` on shapes) MUST appear **before** general `View` modifiers (e.g., `padding(...)`, `background(...)`, `frame(...)`).
-- If a context-specific modifier appears after a `View`-only modifier, the client MUST emit a diagnostic warning (`FYRE-MOD-003`) and skip or fall back safely without crashing.
+- Context-specific modifiers (e.g., `bold()`, `italic()`, `font(...)` on `<Text>`; `resizable()`, `renderingMode(...)` on `<Image>`; `fill(...)`, `stroke(...)`, `trim(...)` on shapes) run **before** general `View` modifiers (e.g., `padding(...)`, `background(...)`, `frame(...)`), wherever they are written. Each of the two groups keeps its order. This does not depend on stylesheets ([VSS, Section 11](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#11-dialect-post-processing-contracts)).
+- If a context-specific modifier does not exist for the element, the client MUST emit a diagnostic warning (`FYRE-MOD-003`) and skip it without crashing.
 
 ### 11.3 Expressions Inside `style="..."`
 
@@ -584,9 +589,9 @@ Modifiers execute strictly left-to-right. On views with SwiftUI context-specific
 4. **Key Paths:** `\.colorScheme`, `\EnvironmentValues.locale`.
 5. **CSS Color & Angle Shorthands:** `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA`, `rgb(r, g, b)`, `rgba(r, g, b, a)`, `hsl(h, s%, l%)`, and `45deg` (equivalent to `.degrees(45)`).
 6. **One-Way Attribute Reads (`attr(...)`):**
-   - Syntax: `attr(name)`, `attr(name, fallback)`, `attr(name type(<type>))`, `attr(name type(<type>), fallback)`.
-   - Canonical supported types (10 types, unified with VSS 1.1): `<string>`, `<number>`, `<integer>`, `<length>`, `<angle>`, `<color>`, `<url>`, `<boolean>`, `<ident>`, `*`.
-   - Reads an attribute on the **same element only** (never ancestors/siblings) as a **strictly one-way downward read** (e.g., `padding(attr(data-pad, 14))`, `sheet(isPresented: attr(showSheet), content: :details)`, `searchable(text: attr(query))`). If the attribute is missing, evaluates `fallback` (or logs a warning and returns `nil`).
+   - Syntax: `attr(name)`, `attr(name, fallback)`, `attr(name type(number))`, `attr(name type(number), fallback)`.
+   - Types: `string`, `number`, `integer`, `length`, `angle`, `color`, `boolean`, `ident`, `*`. In a stylesheet they can also be written as in CSS, with angle brackets (`type(<number>)`). [VSS, Section 8.3](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#83-attr-dom-attribute-substitution-vss-core) says what each of them does, and what happens without a type.
+   - Reads an attribute on the **same element only** (never ancestors/siblings) as a **strictly one-way downward read** (e.g., `padding(attr(data-pad, 14))`, `sheet(isPresented: attr(showSheet), content: :details)`, `searchable(text: attr(query))`). If the attribute is missing or does not fit the type, the `fallback` is used. Without one, the modifier is skipped with a warning.
    - When a SwiftUI modifier internally takes a `Binding<T>` (such as `.sheet(isPresented:)` or `.searchable(text:)`), its adapter reads the DOM attribute one-way and its setter ONLY dispatches standard upward DOM events (`dismiss`, `input`, `change`) — NEVER mutating the DOM attribute client-side (Section 6.3).
 7. **Template Slot References (`:slotName`):**
    - Canonical syntax: `:slotName` (e.g., `overlay(alignment: .topTrailing, content: :badge)`).
@@ -597,7 +602,7 @@ Modifiers execute strictly left-to-right. On views with SwiftUI context-specific
 
 ```ebnf
 Style           = [ WS ] , [ Chain , { ChainSep , Chain } ] , [ ChainSep ] , [ WS ] ;
-ChainSep        = WS? , ( ";" | NL ) , WS? ;
+ChainSep        = WS? , ";" , WS? ;
 Chain           = [ "." ] , ModCall , { WS? , "." , WS? , ModCall } ;
 ModCall         = IDENT , WS? , "(" , WS? , [ ArgList ] , WS? , ")" ;
 
@@ -628,8 +633,8 @@ SlotRef         = ":" , IDENT ;
 AttrCall        = "attr" , WS? , "(" , WS? , IDENT ,
                   [ WS , "type(" , WS? , AttrType , WS? , ")" ] ,
                   [ WS? , "," , WS? , Expr ] , WS? , ")" ;
-AttrType        = "<string>" | "<number>" | "<integer>" | "<length>" | "<angle>"
-                | "<color>" | "<url>" | "<boolean>" | "<ident>" | "*" ;
+AttrType        = "string" | "number" | "integer" | "length" | "angle"
+                | "color" | "boolean" | "ident" | "*" ;
 KeyPath         = "\" , [ IDENT ] , "." , IDENT , { "." , IDENT } ;
 CssColor        = "#" , HexDigits3to8
                 | ("rgb" | "rgba" | "hsl" | "hsla") , "(" , ArgList , ")" ;
@@ -784,7 +789,7 @@ Native apps MAY register custom views (`<ProfileCard>`, `<MapView>`, `<Chart>`) 
     <NavigationStack>
       <!-- One-way read of showAlert; dismissing dispatches a `dismiss` event -->
       <VStack id="login-root" spacing="20" showAlert="false"
-              style='padding(.top, 40).navigationTitle("Sign In").alert("Error", isPresented: attr(showAlert type(<boolean>), false), actions: :alertActions, message: :alertMessage)'>
+              style='padding(.top, 40).navigationTitle("Sign In").alert("Error", isPresented: attr(showAlert type(boolean), false), actions: :alertActions, message: :alertMessage)'>
         <Image systemName="lock.circle.fill"
                style="resizable().frame(width: 72, height: 72).foregroundStyle(.blue)"/>
 
@@ -902,7 +907,7 @@ Exact alignment of `fyre-swiftui` against VML 2.1.0:
 | Standard WAI-ARIA bridge, focus sync, scroll & geometry backchannel | **Implemented** | `FyreAccessibilityBridge`, `GeometrySnapshot` |
 | Modern OS 26 SwiftUI views (`GlassEffectContainer`, `TabSection`, rich `TextEditor`, declarative animations) | **Implemented** | Verified 0 warnings across all 5 Apple SDKs |
 | `:slotName` symbol syntax in `style="..."` | **Implemented** | `ModifierSyntaxParser`, `ViewReference` (accepts both `:slotName` and bare `slotName`) |
-| One-way `attr(name [type(<t>)][, fallback])` (10 unified types) in `style="..."` | **Implemented** | `ModifierParser.parse(_:resolvingAttributesOf:)` (strictly one-way attribute reads) |
+| One-way `attr(name [type(<t>)][, fallback])` (9 unified types) in `style="..."` | **Implemented** | `ModifierParser.parse(_:resolvingAttributesOf:)` (strictly one-way attribute reads) |
 | Single-quoted strings, `#hex`/`rgb()`/`hsl()`, `45deg`, `.mix()` inside `style="..."` | **Implemented** | `ModifierSyntaxParser`, `Color`, `Angle` |
 | `<Slider in="0...1">`, `<Gauge in="0...1">`, `<ScrollView axis="...">` | **Implemented** | `FyreNumberParsing.parseNumericRange`, `Slider`, `Gauge`, `ScrollView` |
 | `environment(\.locale, ...)` | **Implemented** | `EnvironmentModifier` (`Locale(identifier:)`, `Locale(...)`, `.current`, `.autoupdatingCurrent`, string shorthand) |
