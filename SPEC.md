@@ -495,7 +495,7 @@ VML elements support standard WAI-ARIA attributes across all dialects:
 
 | Attribute | Meaning |
 |---|---|
-| `role` | Standard WAI-ARIA semantic role (`button`, `link`, `heading`, `banner`, `navigation`, `main`, `complementary`, `contentinfo`, `img`, `alert`, `status`, `search`, `tab`, `tablist`, `tabpanel`, `dialog`, `alertdialog`, `list`, `listitem`, `region`, `checkbox`, `switch`, `slider`, `progressbar`, `textbox`, `none`/`presentation`). *(Use `role="banner"` for landmark headers or `role="heading"` for section headings.)* |
+| `role` | Standard WAI-ARIA semantic role (`button`, `link`, `heading`, `banner`, `navigation`, `main`, `complementary`, `contentinfo`, `img`, `alert`, `status`, `search`, `tab`, `tablist`, `tabpanel`, `dialog`, `alertdialog`, `list`, `listitem`, `menuitem`, `region`, `checkbox`, `radio`, `switch`, `slider`, `progressbar`, `textbox`, `none`/`presentation`). *(Use `role="banner"` for landmark headers or `role="heading"` for section headings.)* |
 | `aria-label` | Accessible label overriding or supplementing visual text. |
 | `aria-description` | Accessible extended description / help text *(standard WAI-ARIA)*. |
 | `aria-hidden="true\|false"` | Hides subtree from assistive technology. |
