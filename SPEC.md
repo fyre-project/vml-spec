@@ -120,7 +120,7 @@ A conforming full VML 2.1 document:
 - SHOULD begin with a safe VML doctype preamble (`<!doctype swiftui+vml>`, `<!doctype jetpack+vml>`, or `<!doctype vml>`).
 - MUST have a single root `<vml>` element containing an optional `<head>` followed by `<body>` (Section 3.1).
 - MUST follow XML 1.0 well-formedness rules for element nesting, self-closing tags, quoted attribute values (`"..."` or `'...'`), and entity encoding, with one exception:
-- The content of `<style>` and `<script>` is raw text, as in HTML. It ends at `</style` or `</script`, whatever the case of the letters, followed by white space, `/` or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, its markers are left out.
+- The content of `<style>` and `<script>` is raw text, as in HTML. It ends at `</style` or `</script`, followed by white space or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, apart from white space around it, its markers are left out.
 - MUST NOT contain XML DTD internal/external subsets (`[...]`, `SYSTEM`, `PUBLIC`), `<!ENTITY>`, `<!ATTLIST>`, `<!ELEMENT>`, or `<!NOTATION>` declarations.
 
 **Fragment Conformance:** Incremental server updates (e.g., LiveView diffs, htmx swaps, Turbo Streams, client-side `innerHTML` / `DOMParser` fragments) MAY omit `<!doctype ...>`, `<vml>`, `<head>`, and `<body>` and provide a bare view element tree (e.g., `<VStack>...</VStack>`).
@@ -578,7 +578,7 @@ VML 2.1 standardizes on **two equivalent, unambiguous top-level separators** ins
 
 Modifiers execute left-to-right, with one exception. On views with SwiftUI context-specific modifier overloads (`<Text>`, `<Image>`, `<AsyncImage>`, and `Shape` elements such as `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<UnevenRoundedRectangle>`):
 
-- Context-specific modifiers (e.g., `bold()`, `italic()`, `font(...)` on `<Text>`; `resizable()`, `renderingMode(...)` on `<Image>`; `fill(...)`, `stroke(...)`, `trim(...)` on shapes) run **before** general `View` modifiers (e.g., `padding(...)`, `background(...)`, `frame(...)`), wherever they are written. Each of the two groups keeps its order. This does not depend on stylesheets ([VSS, Section 11](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#11-dialect-post-processing-contracts)).
+- Context-specific modifiers (e.g., `bold()`, `italic()` on `<Text>`; `resizable()`, `renderingMode(...)` on `<Image>`; `fill(...)`, `stroke(...)`, `trim(...)` on shapes) run **before** general `View` modifiers (e.g., `padding(...)`, `background(...)`, `frame(...)`), wherever they are written. Each of the two groups keeps its order. This does not depend on stylesheets ([VSS, Section 11](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#11-dialect-post-processing-contracts)).
 - If a context-specific modifier does not exist for the element, the client MUST emit a diagnostic warning (`FYRE-MOD-003`) and skip it without crashing.
 
 ### 11.3 Expressions Inside `style="..."`
