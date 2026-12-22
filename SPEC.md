@@ -346,7 +346,7 @@ Four lifecycle template names are reserved when placed on a **direct child eleme
 When the native client needs a lifecycle template for `(kind, origin)`, it MUST partition **BOTH Tier 1 (live in-memory) AND Tier 2 (persisted disk)** strictly by canonical origin (`scheme://host[:port]`, normalizing default ports `80`/`443`) so origin transitions NEVER bleed prior-origin lifecycle UI, and MUST resolve in strict priority order:
 
 1. **Tier 1 — Live Remote `<head>`:** From the most recent VML document committed for `origin`. The engine sends the templates together with the address of their document (never reused across distinct origins). Immediately overrides bundled templates upon first online connection.
-2. **Tier 2 — Persisted Remote `<head>` Cache:** Per-canonical-origin disk snapshot of the last server-delivered `<head>` lifecycle templates. Survives app relaunch so cold `launch`/`disconnected`/`error` screens reflect the server's latest branding before network/Service Worker responds. Pages whose `<head>` omits lifecycle templates MUST NOT wipe previously cached templates for that origin.
+2. **Tier 2 — Persisted Remote `<head>` Cache:** Per-canonical-origin disk snapshot of the last server-delivered `<head>` lifecycle templates. Survives app relaunch so cold `launch`/`disconnected`/`error` screens reflect the server's latest branding before network/Service Worker responds. A page whose `<head>` has no lifecycle templates leaves the saved ones alone. A page with `template="none"` on an element in its `<head>` removes them, and they expire 30 days after the site has last sent them.
 3. **Tier 3 — App-Bundled VML:** Packed inside the native app bundle (`Bundle.main` / Android `assets`). Guarantees branded `launch`, `connecting`, `disconnected`, and `error` UI on a brand-new App Store / Play Store install opened with zero network.
 4. **Tier 4 — Built-In Client Default:** Minimal native fallback used only when Tiers 1–3 do not define `kind`.
 
@@ -413,6 +413,8 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 | Pull-to-Refresh (`refreshable()`) | — | `refresh` (settles cleanly on next render commit) |
 
 [Section 4.2 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#42-normative-wire-enumerations--payloads-fyre_wire_v2) says which message each user action sends.
+
+**Passwords:** What a user types into a `<SecureField>` never becomes its `value` attribute, as in a browser. A script reads it from the property `value`. No style, no diagnostic and no developer tool shows it.
 
 **While the user types,** answers of the page can be late. An answer to an older edit never replaces newer text. An answer to the newest edit does, so a page can correct what was typed. What the page sets by itself, such as `value=""` to clear a field, always counts. [Section 4.4 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#44-atomic-commits-incremental-reconciliation-stack-safety-memory-pressure--application-lifecycle) says how. Text selection offsets are measured in UTF-16 code units, as in JavaScript.
 
