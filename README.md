@@ -24,7 +24,7 @@ Authoritative specification for **View Markup Language (VML)** — a case-sensit
 
 | Dialect | Media Type | Doctype | Reference Client |
 | --- | --- | --- | --- |
-| **SwiftUI** (Apple OS 18–26) | `text/swiftui+vml` | `<!doctype swiftui+vml>` | [`fyre-project/fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) |
+| **SwiftUI** (Apple OS 18–27) | `text/swiftui+vml` | `<!doctype swiftui+vml>` | [`fyre-project/fyre-swiftui`](https://github.com/fyre-project/fyre-swiftui) |
 | **Jetpack** (Android / Compose) | `text/jetpack+vml` | `<!doctype jetpack+vml>` | [`fyre-project/fyre-jetpack`](https://github.com/fyre-project/fyre-jetpack) ([Dialect Reference](https://github.com/fyre-project/fyre-jetpack/blob/main/docs/vml-jetpack-dialect.md)) |
 | **Qt Quick** (Omarchy / Desktop) | `text/qt+vml` | `<!doctype qt+vml>` | [`fyre-project/fyre-qt`](https://github.com/fyre-project/fyre-qt) |
 | **GTK 4** (GNOME / Desktop) | `text/gtk+vml` | `<!doctype gtk+vml>` | [`fyre-project/fyre-gtk`](https://github.com/fyre-project/fyre-gtk) |

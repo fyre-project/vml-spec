@@ -15,7 +15,7 @@ View Markup Language (VML) is a case-sensitive, XML-based markup language for de
 Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of SwiftUI — **VML** splits the specification into two clean layers:
 
 1. **Part I — VML Core (Engine / Crane Layer):** Dialect-agnostic rules for parsing VML into a live, scriptable DOM tree, HTTP content negotiation, `<head>` metadata and lifecycle templates, PWA Service Worker / Cache API integration, DOM events, form control truth semantics, navigation/history, accessibility, and browser-grade error recovery.
-2. **Part II — SwiftUI Dialect Profile (`text/swiftui+vml`):** The SwiftUI-specific view catalog (covering Apple OS 18–26 across iOS, iPadOS, macOS, tvOS, watchOS, and visionOS), the canonical `style="..."` modifier grammar, template slots, context-specific modifiers, and platform/OS degradation rules.
+2. **Part II — SwiftUI Dialect Profile (`text/swiftui+vml`):** The SwiftUI-specific view catalog (covering Apple OS 18–27 across iOS, iPadOS, macOS, tvOS, watchOS, and visionOS), the canonical `style="..."` modifier grammar, template slots, context-specific modifiers, and platform/OS degradation rules.
 
 ---
 
@@ -36,7 +36,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
   - [10. Elements, Attributes & Value Types](#10-elements-attributes--value-types)
   - [11. The `style` Attribute & Modifier Grammar](#11-the-style-attribute--modifier-grammar)
   - [12. Templates & Named Slots](#12-templates--named-slots)
-  - [13. SwiftUI View & Modifier Catalog (OS 18–26)](#13-swiftui-view--modifier-catalog-os-1826)
+  - [13. SwiftUI View & Modifier Catalog (OS 18–27)](#13-swiftui-view--modifier-catalog-os-1827)
   - [14. What a Platform Does Not Have](#14-what-a-platform-does-not-have)
   - [15. Custom Extensions & Error Recovery](#15-custom-extensions--error-recovery)
   - [16. Complete Examples](#16-complete-examples)
@@ -737,7 +737,7 @@ Children without a `template` attribute belong to `content`. An element without 
 
 ---
 
-## 13. SwiftUI View & Modifier Catalog (OS 18–26)
+## 13. SwiftUI View & Modifier Catalog (OS 18–27)
 
 ### 13.1 Core & Modern View Catalog
 
@@ -752,7 +752,7 @@ Children without a `template` attribute belong to `content`. An element without 
 | **Controls & Pickers** | `<Button>`, `<Toggle>`, `<Slider>` (`in`, `min`/`lowerBound`, `max`/`upperBound`, `step`), `<Stepper>`, `<Picker>`, `<DatePicker>`, `<MultiDatePicker>`, `<ColorPicker>`, `<Menu>`, `<Link>`, `<ShareLink>`, `<PasteButton>`, `<EditButton>` (iOS, iPadOS and visionOS), `<RenameButton>` (runs the `renameAction` on it or on a view around it), `<SignInWithAppleButton>` (see below), `<TextFieldLink>` |
 | **Indicators & States** | `<ProgressView>`, `<Gauge>`, `<ContentUnavailableView>` |
 | **Shapes & Graphics** | `<Color>`, `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<UnevenRoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<ContainerRelativeShape>` (the shape that `containerShape` gives to a view around it), `<LinearGradient>` (`startPoint`, `endPoint`), `<RadialGradient>` (`center`, `startRadius`, `endRadius`), `<AngularGradient>` (`center`, and `angle` or `startAngle` with `endAngle`), `<EllipticalGradient>` (`center`, `startRadiusFraction`, `endRadiusFraction`), `<MeshGradient>` (`width`, `height`, `points` or `bezierPoints`, `colors`, `background`, `smoothsColors`, `colorSpace`) |
-| **Toolbars** | `<ToolbarItem>`, `<ToolbarItemGroup>`, `<ToolbarTitleMenu>` |
+| **Toolbars** | `<ToolbarItem>`, `<ToolbarItemGroup>`, `<ToolbarSpacer>` (`sizing="flexible"` or `"fixed"`, `placement`; iOS and macOS 26), `<ToolbarTitleMenu>` |
 | **visionOS Spatial** | `<RealityView>`, `<Model3D>`, `<Box>`, `<Sphere>`, `<Cylinder>`, `<Cone>`, `<Text3D>` |
 
 - **Gradients:** The first four take their colors from `gradient="Gradient(colors: [.red, .blue])"`, `colors="[.red, .blue]"` or `stops="[.init(color: .red, location: 0)]"`. Values are written as in a `style`. A left-out attribute means `startPoint=".leading"`, `endPoint=".trailing"`, `center=".center"`, `startRadius="0"`, `endRadius="100"`, `angle=".zero"`, `startAngle=".zero"`, `endAngle=".degrees(360)"`, `startRadiusFraction="0"` and `endRadiusFraction="0.5"`. A `<MeshGradient>` needs width × height points, such as `[[0, 0], [1, 0], [0, 1], [1, 1]]`, and as many colors.
@@ -761,11 +761,25 @@ Children without a `template` attribute belong to `content`. An element without 
 
 ### 13.2 Key Modern Modifier Groups
 
-- **Layout & Chrome:** `padding`, `frame`, `fixedSize`, `layoutPriority`, `offset`, `position`, `zIndex`, `ignoresSafeArea`, `safeAreaInset`, `containerRelativeFrame`, `navigationTitle`, `navigationSubtitle`, `toolbar`, `searchable`, `refreshable`, `badge`.
-- **Appearance & Liquid Glass (OS 26+):** `foregroundStyle`, `background`, `overlay`, `clipShape`, `mask`, `opacity`, `blur`, `shadow`, `tint`, `glassEffect(...)`, `glassEffectID(_:in:)`, `glassEffectUnion(id:namespace:)`, `glassEffectTransition(.matchedGeometry | .materialize | .identity)` (gracefully degrading to `.regularMaterial` / passthrough on pre-26 and visionOS).
-- **Tab & Control Styles:** `buttonStyle`, `textFieldStyle`, `toggleStyle`, `pickerStyle`, `listStyle`, `tabViewStyle(.automatic | .sidebarAdaptable | .page | .tabBarOnly | .verticalPage | .grouped)`, `gaugeStyle`, `progressViewStyle`, `signInWithAppleButtonStyle(.black | .white | .whiteOutline)`.
+- **Layout & Chrome:** `padding`, `frame`, `fixedSize`, `layoutPriority`, `offset`, `position`, `zIndex`, `ignoresSafeArea`, `safeAreaInset`, `containerRelativeFrame`, `navigationTitle`, `navigationSubtitle`, `toolbar`, `searchable`, `refreshable`, `badge`, `swipeActionsContainer`, `toolbarOverflowMenu`, `toolbarMinimizationBehavior`, `toolbarMinimizationRestoration`, `toolbarMinimizationSafeAreaAdjustment`, `defaultTabBarPlacement`.
+- **Toolbar Items & Tabs:** `sharedBackgroundVisibility`, `visibilityPriority`, `contentMarginsRemoved` and `matchedTransitionSource` stand on a `<ToolbarItem>` or `<ToolbarItemGroup>`, `defaultSectionExpansion` and `help` on a `<Tab>` or `<TabSection>`.
+- **Appearance & Liquid Glass (OS 26+):** `foregroundStyle`, `background`, `overlay`, `clipShape`, `mask`, `opacity`, `blur`, `shadow`, `tint`, `lineHeight`, `glassEffect(...)`, `glassEffectID(_:in:)`, `glassEffectUnion(id:namespace:)`, `glassEffectTransition(.matchedGeometry | .materialize | .identity)` (gracefully degrading to `.regularMaterial` / passthrough on pre-26 and visionOS).
+- **Tab & Control Styles:** `buttonStyle`, `textFieldStyle`, `toggleStyle`, `pickerStyle`, `listStyle`, `tabViewStyle(.automatic | .sidebarAdaptable | .page | .tabBarOnly | .verticalPage | .grouped)`, `gaugeStyle`, `progressViewStyle`, `signInWithAppleButtonStyle(.black | .white | .whiteOutline)`, `textInputBorderShape`, `textInputFormattingControlVisibility`.
 - **Declarative Animations & Motion:** `animation`, `transition`, `contentTransition`, `matchedGeometryEffect`, `symbolEffect`, `keyframeAnimator(keyframes: [...])`, `phaseAnimator(phases: [...])`, `scrollTransition(...)` (all honoring `accessibilityReduceMotion` and finite numeric bounds).
-- **Presentation & Environment:** `sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `navigationTransition(.automatic | .zoom(sourceID:in:) | .crossFade)`, `matchedTransitionSource(id:in:)`, `environment(\.colorScheme | \.layoutDirection | \.isEnabled | \.locale, ...)`. A zoom starts at the source with the same ID and the same name after `in:`, also when the source is on another page of the same tab.
+- **Presentation & Environment:** `sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `navigationTransition(.automatic | .zoom(sourceID:in:) | .crossFade)`, `matchedTransitionSource(id:in:)`, `presentationPlacement`, `presentationBreakthroughEffect`, `sceneAccessory`, `documentLaunchTitle`, `documentLaunchSubtitle`, `environment(\.colorScheme | \.layoutDirection | \.isEnabled | \.locale, ...)`. A zoom starts at the source with the same ID and the same name after `in:`, also when the source is on another page of the same tab.
+- **Drag & Drop (OS 26 and 27):** `reorderable`, `reorderContainer(move:)`, `dragContainer`, `draggable(containerItemID:)`, `dragContainerSelection`, `dragConfiguration`, `dropConfiguration`, `dragPreviewsFormation`, `dropPreviewsFormation`, `onDragSessionUpdated`, `onDropSessionUpdated`.
+- **3D (visionOS 26):** `aspectRatio3D`, `scaledToFit3D`, `scaledToFill3D`, `rotation3DLayout`, `spatialOverlay`, `breakthroughEffect`, `preferredWindowClippingMargins`, `realityViewLayoutBehavior`, `manipulable`, `manipulationGesture`.
+
+The client changes nothing in the page when the user drags something. It sends an event with the name that the page wrote, and the page answers with the new order:
+
+| Modifier | `detail` of the event |
+|---|---|
+| `reorderContainer(move: moved)` | `ids` (what was moved), `before` (the item that they go in front of; left out at the end) and `collection` (where they go, if that `reorderable(collectionID:)` has a name) |
+| `onDragSessionUpdated(changed)` | `phase`, `ids`, `location` (`x`, `y`) and, at the end, `operation` |
+| `onDropSessionUpdated(changed)` | `phase`, `count`, `ids` (if they come from a `dragContainer` of this app), `location` and, at the end, `operation` |
+| `manipulable(onChanged: changed)` | `phase`, `translation`, `scale` and `rotation` |
+
+An item is named by its `id` attribute. The last three send one event for each new phase, not for each movement.
 
 ---
 
