@@ -521,11 +521,11 @@ Because headless web engines like Crane do not perform native UI layout, native 
 
 ## 9. VML Core Document Grammar (EBNF)
 
-The grammar is ISO EBNF with three additions: `X?` is the same as `[ X ]`, `&( X )` says that X has to follow and is not part of the match, and `/…/` is a regular expression.
+The grammar is ISO EBNF with three additions: `X?` is the same as `[ X ]`, `&( X )` says that X has to follow and is not part of the match, and `/…/` is a regular expression. The rules of XML that a grammar cannot say apply as well: the two tags of an element have the same name, no attribute is there twice, text does not contain `]]>`, and `&#0;` is no character.
 
 ```ebnf
 Document        = [ BOM ] , { Misc } , [ DoctypeDecl , { Misc } ] , VMLElement , { Misc } ;
-Fragment        = { Node } ;                          (* An update of a part of the page, Section 2.2 *)
+Fragment        = { Misc } , Element , { Misc | Element } ;   (* An update of a part of the page, Section 2.2 *)
 
 DoctypeDecl     = /<!doctype/i , S , DoctypeName , [ S ] , ">" ;
 DoctypeName     = /([a-z][a-z0-9-]*\+)?vml/i ;         (* The dialect, unless the page fits every dialect *)
@@ -643,7 +643,7 @@ Modifiers execute left-to-right, with one exception. On views with SwiftUI conte
 ```ebnf
 Style           = WS? , [ StyleItem , { StyleSep , StyleItem } , StyleSep? ] , WS? ;
 StyleSep        = WS? , ";" , WS? ;
-StyleItem       = TokenDecl | "reset" | Chain ;
+StyleItem       = TokenDecl | "reset" | VarCall | Chain ;     (* A VarCall that holds a whole chain *)
 TokenDecl       = "--" , CssName , WS? , ":" , TokenValue ;
 TokenValue      = { /[^;"'()[\]{}]+/ | StringLit | "(" , TokenValue , ")" | "[" , TokenValue , "]" | "{" , TokenValue , "}" } ;
 Chain           = [ "." ] , ModCall , { WS? , "." , WS? , ModCall } ;
