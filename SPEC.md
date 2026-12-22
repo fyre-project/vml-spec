@@ -120,7 +120,7 @@ A conforming full VML 2.1 document:
 - SHOULD begin with a safe VML doctype preamble (`<!doctype swiftui+vml>`, `<!doctype jetpack+vml>`, or `<!doctype vml>`).
 - MUST have a single root `<vml>` element containing an optional `<head>` followed by `<body>` (Section 3.1).
 - MUST follow XML 1.0 well-formedness rules for element nesting, self-closing tags, quoted attribute values (`"..."` or `'...'`), and entity encoding, with one exception:
-- The content of `<style>` and `<script>` is raw text, as in HTML. It ends at `</style` or `</script`, followed by white space or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, apart from white space around it, its markers are left out.
+- The content of `<style>` and `<script>` is raw text, as in HTML. It ends at `</style` or `</script`, followed by white space or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, apart from white space around it, its markers are left out. The white space stays.
 - MUST NOT contain XML DTD internal/external subsets (`[...]`, `SYSTEM`, `PUBLIC`), `<!ENTITY>`, `<!ATTLIST>`, `<!ELEMENT>`, or `<!NOTATION>` declarations.
 
 **Fragment Conformance:** Incremental server updates (e.g., LiveView diffs, htmx swaps, Turbo Streams, client-side `innerHTML` / `DOMParser` fragments) MAY omit `<!doctype ...>`, `<vml>`, `<head>`, and `<body>` and provide a bare view element tree (e.g., `<VStack>...</VStack>`).
