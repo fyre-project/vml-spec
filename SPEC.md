@@ -37,7 +37,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
   - [11. The `style` Attribute & Modifier Grammar](#11-the-style-attribute--modifier-grammar)
   - [12. Templates & Named Slots](#12-templates--named-slots)
   - [13. SwiftUI View & Modifier Catalog (OS 18–26)](#13-swiftui-view--modifier-catalog-os-1826)
-  - [14. Platform & OS-Version Degradation Rules](#14-platform--os-version-degradation-rules)
+  - [14. What a Platform Does Not Have](#14-what-a-platform-does-not-have)
   - [15. Custom Extensions & Error Recovery](#15-custom-extensions--error-recovery)
   - [16. Complete Examples](#16-complete-examples)
 - [Appendix A: Companion Dialect Profile — Jetpack (`text/jetpack+vml`)](#appendix-a-companion-dialect-profile--jetpack-textjetpackvml)
@@ -58,6 +58,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 7. **Booleans and addresses:** An unknown value of a boolean attribute counts as false or as the default (§3.4). Addresses are resolved first and checked afterwards, so `../logo.png` works (§2.3).
 8. **The client profile** goes only to the app's own sites. A server whose answer depends on it sends `Vary: Accept` (§4.2).
 9. **The grammars** are complete, and all examples of this document are checked against them (§9, §11.4).
+10. **What a platform does not have** is unknown there, and nothing stands in for it. A page asks with `@supports` (§14).
 
 ### From VML 1.0 to 2.1.0
 
@@ -747,7 +748,7 @@ Children without a `template` attribute belong to `content`. An element without 
 | **Layout Containers** | `<VStack>`, `<HStack>`, `<ZStack>`, `<LazyVStack>`, `<LazyHStack>`, `<Grid>`, `<GridRow>`, `<LazyVGrid>`, `<LazyHGrid>`, `<ViewThatFits>`, `<ScrollView>` (`axis` / `axes`, `showsIndicators`, `scrollPosition`), `<Group>`, `<Spacer>`, `<Divider>`, `<NamespaceContext>` |
 | **Collections & Tables** | `<List>`, `<Form>`, `<Section>`, `<DisclosureGroup>`, `<GroupBox>`, `<LabeledContent>`, `<Table>`, `<TableColumn>`, `<TableRow>`, `<ControlGroup>` |
 | **Navigation & Tabs** | `<NavigationStack>`, `<NavigationSplitView>`, `<NavigationLink>`, `<TabView>`, `<Tab>` (`title`, `value`, `systemImage`, `image`, `badge`, `role="search"`), `<TabSection>` (`header`), `<HSplitView>`, `<VSplitView>` |
-| **Liquid Glass (OS 26+)** | `<GlassEffectContainer spacing="...">` (material/transparent fallback on pre-26 & visionOS) |
+| **Liquid Glass (OS 26+)** | `<GlassEffectContainer spacing="...">` (not on visionOS) |
 | **Controls & Pickers** | `<Button>`, `<Toggle>`, `<Slider>` (`in`, `min`/`lowerBound`, `max`/`upperBound`, `step`), `<Stepper>`, `<Picker>`, `<DatePicker>`, `<MultiDatePicker>`, `<ColorPicker>`, `<Menu>`, `<Link>`, `<ShareLink>`, `<PasteButton>`, `<EditButton>` (iOS, iPadOS and visionOS), `<RenameButton>` (runs the `renameAction` on it or on a view around it), `<SignInWithAppleButton>` (see below), `<TextFieldLink>` |
 | **Indicators & States** | `<ProgressView>`, `<Gauge>`, `<ContentUnavailableView>` |
 | **Shapes & Graphics** | `<Color>`, `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<UnevenRoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<ContainerRelativeShape>` (the shape that `containerShape` gives to a view around it), `<LinearGradient>` (`startPoint`, `endPoint`), `<RadialGradient>` (`center`, `startRadius`, `endRadius`), `<AngularGradient>` (`center`, and `angle` or `startAngle` with `endAngle`), `<EllipticalGradient>` (`center`, `startRadiusFraction`, `endRadiusFraction`), `<MeshGradient>` (`width`, `height`, `points` or `bezierPoints`, `colors`, `background`, `smoothsColors`, `colorSpace`) |
@@ -768,22 +769,24 @@ Children without a `template` attribute belong to `content`. An element without 
 
 ---
 
-## 14. Platform & OS-Version Degradation Rules
+## 14. What a Platform Does Not Have
 
-Clients MUST compile cleanly and degrade gracefully across all 6 Apple platforms (`ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`) and minimum OS floors (iOS 18+, macOS 15+, tvOS 18+, watchOS 11+, visionOS 2+):
+A page can use an element or a modifier exactly where SwiftUI has it: on the same platforms (`ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`), and from the same version of the system on. The client runs on iOS 18, macOS 15, tvOS 18, watchOS 11 and visionOS 2 or newer.
 
-| Feature | Availability | Required Fallback Behavior |
-|---|---|---|
-| **Liquid Glass** (`<GlassEffectContainer>`, `glassEffect`, `glassEffectID`, `glassEffectUnion`) | iOS 26+, macOS 26+, tvOS 26+, watchOS 26+; **unavailable on visionOS** | `<GlassEffectContainer>` renders children transparently; `glassEffect` degrades to `.background(.regularMaterial, in: shape)` (passthrough for `.identity`); `glassEffectID`/`glassEffectUnion` pass through cleanly. |
-| **`glassEffectTransition`** | iOS 26+, macOS 26+, tvOS 26+, watchOS 26+; **unavailable on visionOS** | Skipped with a diagnostic. |
-| **`navigationTransition(.zoom)`** | iOS 18+, tvOS 18+, watchOS 11+, visionOS 2+; **unavailable on macOS** | Skipped with a diagnostic. The page comes in as usual. |
-| **`navigationTransition(.crossFade)`** | iOS 27+, tvOS 27+, watchOS 27+, visionOS 27+; **unavailable on macOS** | Skipped with a diagnostic. The page comes in as usual. |
-| **Rich `<TextEditor rich="true">`** | iOS 26+, macOS 26+, visionOS 26+; unavailable on tvOS/watchOS | Falls back to plain `TextEditor(text:)` on OS 18–25 and `EmptyView()` on tvOS/watchOS. |
-| **`.tabViewStyle(.sidebarAdaptable)`** | iOS 18+, iPadOS 18+, macOS 15+, tvOS 18+, visionOS 2+; **unavailable on watchOS** | Degrades cleanly to `.automatic` on watchOS. |
-| **`.badge(...)` on `<Tab>` / views** | iOS, iPadOS, macOS, visionOS; **unavailable on tvOS/watchOS** | Omitted cleanly without diagnostics on tvOS/watchOS. |
-| **Multi-window `window.open`** | macOS, iOS/iPadOS, visionOS | Falls back to host callback or in-place navigation on tvOS/watchOS. |
-| **Spatial 3D views (`<RealityView>`, `<Model3D>`, primitives)** | visionOS | Logs platform-unavailable warning or renders fallback children on non-visionOS targets; servers SHOULD negotiate tailored markup via `Accept: ...; target=visionos`. |
-| **Deprecated APIs** (`.cornerRadius()`, `.tabItem()`) | Deprecated in SwiftUI | Clients MAY support for backwards compatibility, but VML documents SHOULD use `clipShape(.rect(cornerRadius: ...))` and `<Tab>` / `<TabSection>`. |
+1. **Everywhere else it is unknown.** The client does not register it, and `@supports` is false. For an unknown element, its children are drawn in its place. An unknown modifier is skipped. Both give a warning (Section 15.2).
+2. **Nothing stands in for it.** The client MUST NOT draw something that only looks similar, such as a material in place of Liquid Glass, or a sheet in place of a full-screen cover on macOS.
+3. **An argument that the platform does not have**, such as `tabViewStyle(.sidebarAdaptable)` on watchOS, is treated like a wrong argument: the modifier is skipped. An attribute that the platform does not have, such as `rich` on a `<TextEditor>` before OS 26, is ignored. Both give a warning.
+4. **Old names:** a client MAY leave out a name that SwiftUI has deprecated.
+
+The page decides what to show instead. A stylesheet asks with `@supports` (VSS, Section 9.3), and a server can look at `target` and `os` in the client profile (Section 4.2):
+
+```css
+.card { background(.regularMaterial, in: .rect(cornerRadius: 20)); }
+
+@supports (glassEffect()) {
+  .card { reset; glassEffect(.regular, in: .rect(cornerRadius: 20)); }
+}
+```
 
 ---
 
