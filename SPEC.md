@@ -410,7 +410,7 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 | Date / Color (`<DatePicker>`, `<ColorPicker>`) | `value` (ISO-8601 date/time or CSS color) | `input`, `change` |
 | Disclosure (`<DisclosureGroup>`) | `isExpanded="true\|false"` | `input`, `change` |
 | Buttons & Activation (`<Button>`) | `disabled`, `role` | `click` |
-| Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `searchable`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user closes it |
+| Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `searchable`, `continuityDevicePicker`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user closes it |
 | Pull-to-Refresh (`refreshable()`) | — | `refresh` (settles cleanly on next render commit) |
 
 [Section 4.2 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#42-normative-wire-enumerations--payloads-fyre_wire_v2) says which message each user action sends.
@@ -768,6 +768,7 @@ Children without a `template` attribute belong to `content`. An element without 
 - **Declarative Animations & Motion:** `animation`, `transition`, `contentTransition`, `matchedGeometryEffect`, `symbolEffect`, `keyframeAnimator(keyframes: [...])`, `phaseAnimator(phases: [...])`, `scrollTransition(...)` (all honoring `accessibilityReduceMotion` and finite numeric bounds).
 - **Presentation & Environment:** `sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `navigationTransition(.automatic | .zoom(sourceID:in:) | .crossFade)`, `matchedTransitionSource(id:in:)`, `presentationPlacement`, `presentationBreakthroughEffect`, `sceneAccessory`, `documentLaunchTitle`, `documentLaunchSubtitle`, `environment(\.colorScheme | \.layoutDirection | \.isEnabled | \.locale, ...)`. A zoom starts at the source with the same ID and the same name after `in:`, also when the source is on another page of the same tab.
 - **Drag & Drop (OS 26 and 27):** `reorderable`, `reorderContainer(move:)`, `dragContainer`, `draggable(containerItemID:)`, `dragContainerSelection`, `dragConfiguration`, `dropConfiguration`, `dragPreviewsFormation`, `dropPreviewsFormation`, `onDragSessionUpdated`, `onDropSessionUpdated`.
+- **Input:** `onScrollVisibilityChange`, `pointerStyle` (macOS and visionOS), `onModifierKeysChanged` (macOS), `onMoveCommand` (macOS and tvOS), `pageCommand` and `onLongTouchGesture` (tvOS), `onCameraCaptureEvent` (iOS), `continuityDevicePicker` (tvOS), `touchBar(:slot)` (macOS), `searchSelection` (OS 26).
 - **3D (visionOS 26):** `aspectRatio3D`, `scaledToFit3D`, `scaledToFill3D`, `rotation3DLayout`, `spatialOverlay`, `breakthroughEffect`, `preferredWindowClippingMargins`, `realityViewLayoutBehavior`, `manipulable`, `manipulationGesture`.
 
 The client changes nothing in the page when the user drags something. It sends an event with the name that the page wrote, and the page answers with the new order:
@@ -780,6 +781,19 @@ The client changes nothing in the page when the user drags something. It sends a
 | `manipulable(onChanged: changed)` | `phase`, `translation`, `scale` and `rotation` |
 
 An item is named by its `id` attribute. The last three send one event for each new phase, not for each movement.
+
+The modifiers for input send these events. The names after the arguments are the names of the events, which the page chooses:
+
+| Modifier | `detail` of the event |
+|---|---|
+| `onScrollVisibilityChange(threshold: 0.5, changed)` | `visible` |
+| `onModifierKeysChanged(mask:, initial:, changed)` | `old` and `new`: lists of `capsLock`, `shift`, `control`, `option`, `command`, `numericPad` |
+| `onMoveCommand(perform: moveCommand)` | `direction`: `up`, `down`, `left` or `right` |
+| `pageCommand(value: attr(page), in: 0...9, step: 1)` | A `change` event with `attribute` and `value` |
+| `onLongTouchGesture(minimumDuration:, perform: longTouch, onTouchingChanged: touching)` | `minimumDuration`; the second event has `isTouching` |
+| `onCameraCaptureEvent(action:)`, or `(primaryAction:, secondaryAction:)` | `phase`: `began`, `ended` or `cancelled` |
+| `continuityDevicePicker(isPresented: attr(open), onDidConnect: connected)` | `dismiss` when the user closes it; the other event has `id` and `name` |
+| `searchSelection(attr(picked))` | The attribute is `[start,end]`, counted in UTF-16 units from the start of the search text. A `change` event has `attribute` and `value` |
 
 ---
 
