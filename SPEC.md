@@ -793,6 +793,8 @@ The modifiers for input send these events. The names after the arguments are the
 | `onScrollVisibilityChange(threshold: 0.5, changed)` | `visible` |
 | `onModifierKeysChanged(mask:, initial:, changed)` | `old` and `new`: lists of `capsLock`, `shift`, `control`, `option`, `command`, `numericPad` |
 | `onMoveCommand(perform: moveCommand)` | `direction`: `up`, `down`, `left` or `right` |
+| `onCopyCommand("Ada", perform: copied)`, `onCutCommand("Ada", perform: wasCut)` (macOS) | Empty. After Cut, the page removes the element itself |
+| `exportsItemProviders([.utf8PlainText], onExport: "Ada", onEdit: edited)`, `exportableToServices("Ada", onEdit: edited)` (macOS) | `files` and `text`: what a service has made of it (client-spec 8.2) |
 | `pageCommand(value: attr(page), in: 0...9, step: 1)` | A `change` event with `attribute` and `value` |
 | `onLongTouchGesture(minimumDuration:, perform: longTouch, onTouchingChanged: touching)` | `minimumDuration`; the second event has `isTouching` |
 | `onCameraCaptureEvent(action:)`, or `(primaryAction:, secondaryAction:)` | `phase`: `began`, `ended` or `cancelled` |
