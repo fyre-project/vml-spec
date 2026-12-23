@@ -69,7 +69,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 | **Document Grammar (§3, §9)** | Conflicted between SGML and XML; used proprietary `<Style url="..."/>` and forbade `<script>`, `<link>`, `<meta>`, `<FontFace>`. | Strict XML 1.0 element/attribute rules + single safe subset-free `<!doctype ...>` preamble; **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) matched case-sensitively (`std.mem.eql`); drops `<Style>` in favor of `<link rel="stylesheet">` / `<style>`. |
 | **Lifecycle & Offline (§5)** | Listed 4 template names with no cold-start, override, PWA, or offline button rules. | Formal **4-tier cascade** (Live `<head>` → Persisted `<head>` → App-Bundled → Built-in) with strict canonical-origin (`scheme://host[:port]`) partitioning for Tiers 1 & 2, PWA Service Worker boundary, `presentation="automatic\|overlay\|replace"`, local `<Button action="retry\|reload\|back">`, and `<Text context="errorMessage\|statusCode\|failedURL">`. |
 | **Modifier Separators (§11.1)** | Contradicted itself (`;` in §6.2/§13.2 vs. `,` in §7.7/§10/§14). Rejected harmless spaces. | Canonical **dot-chaining** (`.font(.title).bold()`) or **semicolons** (`font(.title); bold()`). Top-level commas `,` are non-conforming. Whitespace around punctuation is permissive. |
-| **Data Flow, `attr()` & Slots (§6, §11, §12)** | Only `attr(...)` and `:slotName`. | **Strictly unidirectional Web / LiveView Native 0.4 model:** one-way downward DOM reads via `attr(name [type(<type>)][, fallback])` (9 unified types shared with VSS 1.1) and named template slots (`:slotName`); upward **DOM events only** (`input`, `change`, `click`, `dismiss`, `submit`). Two-way client-side data binding is **removed and FORBIDDEN**. |
+| **Data Flow, `attr()` & Slots (§6, §11, §12)** | Only `attr(...)` and `:slotName`. | **Data flows in one direction:** one-way downward DOM reads via `attr(name [type(<type>)][, fallback])` (9 unified types shared with VSS 1.1) and named template slots (`:slotName`); upward **DOM events only** (`input`, `change`, `click`, `dismiss`, `submit`). Two-way client-side data binding is **removed and FORBIDDEN**. |
 | **Unknown Elements (§15.2)** | Contradicted itself (`Group` + modifiers in §12.3.1 vs. `skip` in Appendix B.1). | Single rule: log warning (`FYRE-TAG-001` / `FYRE-TAG-002`), render children transparently inside a `Group` without distributing parent modifiers across unrelated children; split missing-slot (`FYRE-TAG-003`) from reserved-tag collision (`FYRE-TAG-004`). |
 | **SwiftUI Catalog (§13, §14)** | Pre-iOS 18 (deprecated `.tabItem`, missing Liquid Glass, `<TabSection>`, rich `TextEditor`, spatial views, declarative animations). | Updated through Apple OS 26 with explicit multi-platform degradation rules across all 6 Apple device targets. |
 | **Accessibility & Navigation (§7, §8)** | Accessibility punted to Appendix D; navigation only supported static inline destinations. | Standard WAI-ARIA mapping (14 standard attributes; no non-standard roles/attributes), focus sync, URL-driven navigation/history, presentation hints, deep links, and multi-window `window.open`. |
@@ -304,7 +304,7 @@ Accept: text/swiftui+vml; target=visionos; os=26; locale=en-US
 When runtime-mutable properties change (rotation, Dark Mode toggle, Dynamic Type, Split View resize, spatial scene switch):
 
 1. The native client MUST tell the engine the new profile of the window that has changed, so all subsequent HTTP/XHR/fetch requests of its page carry it. Two windows can have different profiles.
-2. The engine MUST update standard CSS/DOM media queries (`prefers-color-scheme`, `prefers-reduced-motion`, `prefers-contrast`, `orientation`) and CSS environment variables (`safe-area-inset-*`, keyboard inset) so live JS/LiveView pages can react without a full reload.
+2. The engine MUST update standard CSS/DOM media queries (`prefers-color-scheme`, `prefers-reduced-motion`, `prefers-contrast`, `orientation`) and CSS environment variables (`safe-area-inset-*`, keyboard inset) so that a page can react without a full reload.
 
 ---
 
@@ -338,7 +338,7 @@ Four lifecycle template names are reserved when placed on a **direct child eleme
 | Template Name | Meaning |
 |---|---|
 | `launch` | Application or tab starting up before the first connection or render completes. |
-| `connecting` | Initial connection in flight, reload in flight, or live transport (e.g., WebSocket/LiveView) actively reconnecting. |
+| `connecting` | Initial connection in flight, reload in flight, or a live transport, such as a WebSocket, actively reconnecting. |
 | `disconnected` | No `<body>` could be loaded because the device is offline (Service Worker cache miss + no network), OR the live transport explicitly entered a disconnected state. |
 | `error` | Non-offline load failure (HTTP 4xx/5xx, TLS failure, malformed VML, unrecoverable runtime load error). |
 
@@ -423,7 +423,7 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 
 ### 6.3 Strictly Unidirectional Presentation & Control Events (No Two-Way Binding)
 
-VML enforces the exact **unidirectional data-flow model** of HTML/DOM and LiveView Native 0.4:
+Data flows in **one direction**, whatever framework drives the page:
 
 1. **Downward (One-Way Reads Only):** Modifiers and native views read authoritative state downward from the DOM via `RenderCommit`s and one-way `attr(name [type(<type>)][, fallback])` reads on the same element (e.g., `padding(attr(data-pad, 14))`, `sheet(isPresented: attr(showSheet), content: :details)`, `searchable(text: attr(query))`).
 2. **Upward (One-Way DOM Events Only):** Native controls and framework APIs that internally accept a toolkit binding (such as SwiftUI's `Binding<Bool>` on `.sheet(isPresented:)` or `Binding<String>` on `.searchable(text:)`) MUST wrap that binding in a one-way adapter whose getter reads the authoritative DOM attribute and whose setter **MUST NEVER** mutate the DOM attribute directly. Instead, the setter ONLY dispatches a standard upward DOM event (`input`, `change`, `click`, `dismiss`, `submit`) via `InputEvent.EditControl` or `InputEvent.CustomEvent`.
@@ -455,7 +455,7 @@ fyre.withAnimation(".bouncy", () => {           // Animates everything that the 
 
 ### 7.1 URL-Driven Navigation
 
-Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `window.location`, `history.pushState`, LiveView `live_patch`/`live_redirect`) navigate through the browser engine's session history:
+Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `window.location`, `history.pushState`, the router of a framework) navigate through the browser engine's session history:
 
 - **Same-document / History transitions** (`pushState`, `replaceState`, `popstate`) coordinate natively with the client's navigation stack (`NavigationStack` / Jetpack Navigation).
 - **Interactive swipe-back / Back button** invokes `history.back()` in the engine; clients SHOULD snapshot outgoing views during interactive pop animations so transitions remain 60/120 fps without mutating the live DOM prematurely.
@@ -888,7 +888,7 @@ Native apps MAY register custom views (`<ProfileCard>`, `<MapView>`, `<Chart>`) 
       </HStack>
     </VStack>
 
-    <script type="module" src="/assets/liveview.js"></script>
+    <script type="module" src="/assets/app.js"></script>
   </head>
   <body>
     <NavigationStack>
