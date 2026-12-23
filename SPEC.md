@@ -403,7 +403,7 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 
 | Control Concept | Authoritative Attributes | Dispatched DOM Events |
 |---|---|---|
-| Text Input (`<TextField>`, `<SecureField>`, `<TextEditor>`) | `value` (or `text`), `prompt` / placeholder text | `input` (each edit), `change` (Return, or leaving the control after an edit), `submit` (Return, not in `<TextEditor>`), `focus`, `blur`, `compositionstart`/`update`/`end`/`cancel` |
+| Text Input (`<TextField>`, `<SecureField>`, `<TextEditor>`) | `value` (or `text`), `prompt` / placeholder text | `input` (each edit), `change` (Return, or leaving the control after an edit), `submit` (Return, not in `<TextEditor>`), `focus`, `blur`, `compositionstart`/`update`/`end`/`cancel`. A `<TextField>` and a `<TextEditor>` also have `selectionStart` and `selectionEnd`, and send `selectionchange` when the user selects something else. Where a platform cannot tell what is selected, the client leaves all three out of the manifest |
 | Boolean Toggle (`<Toggle>`) | `isOn="true\|false"` | `input`, `change` |
 | Numeric Range (`<Slider>`, `<Stepper>`) | `value`, `in="min...max"` (or `min`/`max`), `step` | `input` (each step), `change` (a slider: when the thumb is let go) |
 | Selection (`<Picker>`, `<TabView>`, `<List>`, `<Table>`) | `selection` (single or JSON array for multi-select) | `input`, `change` |
@@ -769,6 +769,7 @@ Children without a `template` attribute belong to `content`. An element without 
 - **Presentation & Environment:** `sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `navigationTransition(.automatic | .zoom(sourceID:in:) | .crossFade)`, `matchedTransitionSource(id:in:)`, `presentationPlacement`, `presentationBreakthroughEffect`, `sceneAccessory`, `documentLaunchTitle`, `documentLaunchSubtitle`, `environment(\.colorScheme | \.layoutDirection | \.isEnabled | \.locale, ...)`. A zoom starts at the source with the same ID and the same name after `in:`, also when the source is on another page of the same tab.
 - **Drag & Drop (OS 26 and 27):** `reorderable`, `reorderContainer(move:)`, `dragContainer`, `draggable(containerItemID:)`, `dragContainerSelection`, `dragConfiguration`, `dropConfiguration`, `dragPreviewsFormation`, `dropPreviewsFormation`, `onDragSessionUpdated`, `onDropSessionUpdated`.
 - **Input:** `onScrollVisibilityChange`, `pointerStyle` (macOS and visionOS), `onModifierKeysChanged` (macOS), `onMoveCommand` (macOS and tvOS), `pageCommand` and `onLongTouchGesture` (tvOS), `onCameraCaptureEvent` (iOS), `continuityDevicePicker` (tvOS), `touchBar(:slot)` (macOS), `searchSelection` (OS 26).
+- **Accessibility Focus:** `accessibilityFocused`, `accessibilityDefaultFocus` (OS 26). They move the screen reader, and never the focus of the keyboard.
 - **3D (visionOS 26):** `aspectRatio3D`, `scaledToFit3D`, `scaledToFill3D`, `rotation3DLayout`, `spatialOverlay`, `breakthroughEffect`, `preferredWindowClippingMargins`, `realityViewLayoutBehavior`, `manipulable`, `manipulationGesture`.
 
 The client changes nothing in the page when the user drags something. It sends an event with the name that the page wrote, and the page answers with the new order:
@@ -793,6 +794,8 @@ The modifiers for input send these events. The names after the arguments are the
 | `onLongTouchGesture(minimumDuration:, perform: longTouch, onTouchingChanged: touching)` | `minimumDuration`; the second event has `isTouching` |
 | `onCameraCaptureEvent(action:)`, or `(primaryAction:, secondaryAction:)` | `phase`: `began`, `ended` or `cancelled` |
 | `continuityDevicePicker(isPresented: attr(open), onDidConnect: connected)` | `dismiss` when the user closes it; the other event has `id` and `name` |
+| `accessibilityFocused(attr(focus), equals: "error", technologies: .voiceOver)`, or `accessibilityFocused(attr(isFocused))` | When the user moves the screen reader, a `change` event with `attribute` and `value`. When it leaves the element, `value` is `null` or `false`. Items of a menu ignore this modifier |
+| `accessibilityDefaultFocus(attr(focus), "error")` | The same event. The screen reader starts at the element inside that has `accessibilityFocused` with this attribute and value |
 | `searchSelection(attr(picked))` | The attribute is `[start,end]`, counted in UTF-16 units from the start of the search text. A `change` event has `attribute` and `value` |
 
 ---
