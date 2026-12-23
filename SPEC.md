@@ -226,11 +226,12 @@ Because native toolkits distinguish presence flags from explicit boolean propert
 1. **Presence Booleans** (e.g., `disabled`, `hidden`, `checked`, `required`, `readonly`, `multiple`, plus dialect flags such as `autofocus`, `decorative`, `rich`):
    - Absent or explicitly `"false"` or `"0"` → `false`.
    - Present with `""`, `"true"`, `"1"`, or matching attribute name (e.g., `disabled="disabled"`) → `true`.
-   - Any other unrecognized value emits `FYRE-ATTR-001` and falls back to `false`.
-   - **`hidden`:** The element is not on the screen and takes no space, and neither does anything inside it. Assistive technology does not find it. It stays in the document: scripts and `attr()` can still read and change it, its fields still belong to their form, and an event that names a row by its number counts it. When it is shown again, its view starts anew. A hidden `<TableColumn>` hides its cells, too.
+   - Any other unrecognized value emits `FYRE-ATTR-001` and falls back to `false`. The client reports it, because it knows the attributes of its elements. The engine reads the value in the same way for selectors, and says nothing.
+   - **`hidden`:** The element is not on the screen and takes no space, and neither does anything inside it. Assistive technology does not find it. It stays in the document: scripts can still read and change it, styles see everything but its value ([VSS, Section 8.3](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#83-attr-dom-attribute-substitution-vss-core)), its fields still belong to their form, and an event that names a row by its number counts it. When it is shown again, its view starts anew. A hidden `<TableColumn>` hides its cells, too.
 2. **Explicit-Value Booleans** (e.g., `isOn`, `isPresented`, `isExpanded`, `animate`, `showsIndicators`, `aria-hidden`, `aria-disabled`, `aria-selected`, `aria-expanded`):
    - `"true"` or `"1"` → `true`; `"false"` or `"0"` → `false`.
    - Absent attribute uses the element's documented default; any other value emits `FYRE-ATTR-001` and falls back to the default.
+   - A dialect whose platform writes `True` and `False`, such as WinUI 3, accepts these, too.
    - Frameworks and serializers MUST emit explicit `"true"` or `"false"` when overriding the view's default value (e.g., `setAttribute("showsIndicators", "false")` rather than removing the attribute).
 
 ---
@@ -266,7 +267,7 @@ A client describes the device, the window and the settings of its user with para
 | `color-scheme` | `light`, `dark`. Always the one that is shown, never `system`. | Yes |
 | `contrast` | `standard`, `increased` | Yes |
 | `reduced-motion`, `reduced-transparency`, `bold-text` | `true`, `false` | Yes |
-| `dynamic-type` | `xSmall` to `xxxLarge`, `accessibility1` to `accessibility5` | Yes |
+| `dynamic-type` | `xSmall`, `small`, `medium`, `large`, `xLarge`, `xxLarge`, `xxxLarge`, `accessibility1` to `accessibility5`. A system that has a factor instead sends the name that comes closest: 0.82, 0.88, 0.94, 1, 1.12, 1.24, 1.35, 1.65, 1.94, 2.35, 2.76 and 3.12 | Yes |
 | **Language and region** | | |
 | `locale` | A BCP 47 tag (`en-US`, `ar-SA`) | Yes |
 | `dir` | `ltr`, `rtl` | Yes |
@@ -813,7 +814,7 @@ A page can use an element or a modifier exactly where SwiftUI has it: on the sam
 
 1. **Everywhere else it is unknown.** The client does not register it, and `@supports` is false. For an unknown element, its children are drawn in its place. An unknown modifier is skipped. Both give a warning (Section 15.2).
 2. **Nothing stands in for it.** The client MUST NOT draw something that only looks similar, such as a material in place of Liquid Glass, or a sheet in place of a full-screen cover on macOS.
-3. **An argument that the platform does not have**, such as `tabViewStyle(.sidebarAdaptable)` on watchOS, is treated like a wrong argument: the modifier is skipped. An attribute that the platform does not have, such as `rich` on a `<TextEditor>` before OS 26, is ignored. Both give a warning.
+3. **An argument that the platform does not have**, such as `tabViewStyle(.sidebarAdaptable)` on watchOS, is treated like a wrong argument: the modifier is skipped. An attribute that the platform does not have, such as `rich` on a `<TextEditor>` before OS 26, is ignored. Both give a warning. An attribute that the client has never heard of gives none, because a script or a server can have its own. Only where a dialect writes its attributes unlike all others, such as with a capital letter in WinUI 3, the client reports it with `FYRE-ATTR-001`.
 4. **Old names:** a client MAY leave out a name that SwiftUI has deprecated.
 
 The page decides what to show instead. A stylesheet asks with `@supports` (VSS, Section 9.3), and a server can look at `target` and `os` in the client profile (Section 4.2):
