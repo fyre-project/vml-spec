@@ -266,7 +266,7 @@ A client describes the device, the window and the settings of its user with para
 | `color-scheme` | `light`, `dark`. Always the one that is shown, never `system`. | Yes |
 | `contrast` | `standard`, `increased` | Yes |
 | `reduced-motion`, `reduced-transparency`, `bold-text` | `true`, `false` | Yes |
-| `dynamic-type` | `xSmall` to `xxxLarge`, `accessibility1` to `accessibility5` | Yes |
+| `dynamic-type` | `xSmall`, `small`, `medium`, `large`, `xLarge`, `xxLarge`, `xxxLarge`, `accessibility1` to `accessibility5`. A system that has a factor instead sends the name that comes closest: 0.82, 0.88, 0.94, 1, 1.12, 1.24, 1.35, 1.65, 1.94, 2.35, 2.76 and 3.12 | Yes |
 | **Language and region** | | |
 | `locale` | A BCP 47 tag (`en-US`, `ar-SA`) | Yes |
 | `dir` | `ltr`, `rtl` | Yes |
@@ -811,7 +811,7 @@ A page can use an element or a modifier exactly where SwiftUI has it: on the sam
 
 1. **Everywhere else it is unknown.** The client does not register it, and `@supports` is false. For an unknown element, its children are drawn in its place. An unknown modifier is skipped. Both give a warning (Section 15.2).
 2. **Nothing stands in for it.** The client MUST NOT draw something that only looks similar, such as a material in place of Liquid Glass, or a sheet in place of a full-screen cover on macOS.
-3. **An argument that the platform does not have**, such as `tabViewStyle(.sidebarAdaptable)` on watchOS, is treated like a wrong argument: the modifier is skipped. An attribute that the platform does not have, such as `rich` on a `<TextEditor>` before OS 26, is ignored. Both give a warning.
+3. **An argument that the platform does not have**, such as `tabViewStyle(.sidebarAdaptable)` on watchOS, is treated like a wrong argument: the modifier is skipped. An attribute that the platform does not have, such as `rich` on a `<TextEditor>` before OS 26, is ignored. Both give a warning. An attribute that the client has never heard of gives none, because a script or a server can have its own. Only where a dialect writes its attributes unlike all others, such as with a capital letter in WinUI 3, the client reports it with `FYRE-ATTR-001`.
 4. **Old names:** a client MAY leave out a name that SwiftUI has deprecated.
 
 The page decides what to show instead. A stylesheet asks with `@supports` (VSS, Section 9.3), and a server can look at `target` and `os` in the client profile (Section 4.2):
