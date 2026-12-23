@@ -227,6 +227,7 @@ Because native toolkits distinguish presence flags from explicit boolean propert
    - Absent or explicitly `"false"` or `"0"` → `false`.
    - Present with `""`, `"true"`, `"1"`, or matching attribute name (e.g., `disabled="disabled"`) → `true`.
    - Any other unrecognized value emits `FYRE-ATTR-001` and falls back to `false`.
+   - **`hidden`:** The element is not on the screen and takes no space, and neither does anything inside it. Assistive technology does not find it. It stays in the document: scripts and `attr()` can still read and change it, its fields still belong to their form, and an event that names a row by its number counts it. When it is shown again, its view starts anew. A hidden `<TableColumn>` hides its cells, too.
 2. **Explicit-Value Booleans** (e.g., `isOn`, `isPresented`, `isExpanded`, `animate`, `showsIndicators`, `aria-hidden`, `aria-disabled`, `aria-selected`, `aria-expanded`):
    - `"true"` or `"1"` → `true`; `"false"` or `"0"` → `false`.
    - Absent attribute uses the element's documented default; any other value emits `FYRE-ATTR-001` and falls back to the default.
