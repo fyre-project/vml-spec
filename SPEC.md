@@ -635,7 +635,7 @@ After `reset()`, the page hears `reset`, and can cancel it. Then the controls sh
 Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `window.location`, `history.pushState`, the router of a framework) navigate through the browser engine's session history:
 
 - **Same-document / History transitions** (`pushState`, `replaceState`, `popstate`) coordinate natively with the client's navigation stack (`NavigationStack` / Jetpack Navigation).
-- **Interactive swipe-back / Back button** invokes `history.back()` in the engine; clients SHOULD snapshot outgoing views during interactive pop animations so transitions remain 60/120 fps without mutating the live DOM prematurely. A page that can ask first stays until it has been asked (§7.4).
+- **The back button and a swipe** go back in the history, as `history.back()` does. The page below is still there, so the user sees it at once, already during the swipe. A page that can ask first stays until it has been asked (§7.4).
 - **A page that another one covers** stays as it is, but nothing runs in it until the user comes back. Meanwhile, its `WebSocket`, `WebTransport` and `EventSource` are closed. When it comes back, it hears `close`, and its script connects again as after any lost connection. An `EventSource` does that by itself. A request that is still running goes on, such as an upload with `fetch`, and the page gets the answer when it comes back. After `pushState`, the page is the same, so nothing is closed. [Section 9.1 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#91-navigationcoordinator-history--covered-pages) says how long a page is kept.
 
 #### Links to Other Websites
