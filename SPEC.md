@@ -547,7 +547,7 @@ A form sends what the user sees. A control without a `name` sends nothing.
 | `<Slider>`, `<Stepper>` | The number, like `0.5`. Without a value, the lowest one, or `0` | Never |
 | `<DatePicker>` | `2026-12-24`, `18:30` or `2026-12-24T18:30`, as its `displayedComponents` say, in the time zone of the user | Never. Without a value, it has the moment when it came into the page |
 | `<MultiDatePicker>` | Each day, like `2026-12-24`, the earliest first | No day is selected |
-| `<ColorPicker>` | `#1a2b3c`, or `color(srgb 0.1 0.17 0.24 / 0.5)` if the color is translucent. Black without a value | Never |
+| `<ColorPicker>` | `#1a2b3c`, or `color(srgb 1 0.501961 0 / 0.4)` if the color is translucent. Black without a value | Never |
 | An element with `fileImporter` or `photosPicker` | Each file that the user has chosen, or one empty file. Only `enctype="multipart/form-data"` sends what is in a file, and the others send its name | No file is chosen |
 | The submit button that was pressed | Its `value`, if it has a `name` | |
 
