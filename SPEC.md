@@ -636,6 +636,7 @@ Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `win
 
 - **Same-document / History transitions** (`pushState`, `replaceState`, `popstate`) coordinate natively with the client's navigation stack (`NavigationStack` / Jetpack Navigation).
 - **Interactive swipe-back / Back button** invokes `history.back()` in the engine; clients SHOULD snapshot outgoing views during interactive pop animations so transitions remain 60/120 fps without mutating the live DOM prematurely. A page that can ask first stays until it has been asked (§7.4).
+- **A page that another one covers** stays as it is, but nothing runs in it until the user comes back. Meanwhile, its `WebSocket`, `WebTransport` and `EventSource` are closed. When it comes back, it hears `close`, and its script connects again as after any lost connection. An `EventSource` does that by itself. A request that is still running goes on, such as an upload with `fetch`, and the page gets the answer when it comes back. After `pushState`, the page is the same, so nothing is closed. [Section 9.1 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#91-navigationcoordinator-history--covered-pages) says how long a page is kept.
 
 #### Links to Other Websites
 
@@ -681,7 +682,7 @@ form.addEventListener("submit", () => window.removeEventListener("beforeunload",
 
 The app then asks whether to leave the page, in the language of the user. The words come from the app, and a page cannot change them, as in a browser. If the user wants to stay, nothing happens.
 
-The app only asks if the page would be lost. The user can always come back to a page that another one covers, and finds it as it was. So unlike in a browser, a link asks nothing:
+The app only asks if the page would be lost. The user can always come back to a page that another one covers, and finds it as it was (§7.1). So unlike in a browser, a link asks nothing:
 
 | What happens | The app can ask |
 |---|---|
