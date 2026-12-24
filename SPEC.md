@@ -62,6 +62,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 11. **Forms:** `<WebForm>` sends the values of its controls, as a form in a browser does (§6.5).
 12. **Dates** without a time zone are meant in the time zone of the user, and a control gives them to the page like that (§6.2).
 13. **A page is shown** whatever its HTTP status is. The `error` template is for an error status without a page, and for an answer that is not VML (§5.3).
+14. **Leaving a page:** A page can ask with `beforeunload` before the user leaves it. The app asks in its own words, and only if the page would be lost (§7.4).
 
 ### From VML 1.0 to 2.1.0
 
@@ -632,7 +633,7 @@ After `reset()`, the page hears `reset`, and can cancel it. Then the controls sh
 Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `window.location`, `history.pushState`, the router of a framework) navigate through the browser engine's session history:
 
 - **Same-document / History transitions** (`pushState`, `replaceState`, `popstate`) coordinate natively with the client's navigation stack (`NavigationStack` / Jetpack Navigation).
-- **Interactive swipe-back / Back button** invokes `history.back()` in the engine; clients SHOULD snapshot outgoing views during interactive pop animations so transitions remain 60/120 fps without mutating the live DOM prematurely.
+- **Interactive swipe-back / Back button** invokes `history.back()` in the engine; clients SHOULD snapshot outgoing views during interactive pop animations so transitions remain 60/120 fps without mutating the live DOM prematurely. A page that can ask first stays until it has been asked (§7.4).
 
 #### Links to Other Websites
 
@@ -663,6 +664,40 @@ Navigation commits MAY carry optional presentation hints (via HTTP header, link 
 - **Deep Links / Universal Links:** Native clients validate incoming URLs (only the app's own sites, rejecting path traversal and dangerous schemes) before navigating the active tab.
 - **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback. The `target` of a form works in the same way (Section 6.5).
 - **State Restoration:** Native clients MAY persist a bounded (≤ 64 KB) snapshot of active URL, title, and scroll offsets in platform scene storage (`@SceneStorage` / `NSUserActivity`) with strict schema-version validation on restore. Only an address of the app's own sites is restored.
+
+### 7.4 Leaving a Page
+
+A page can ask before the user leaves it, for example while a form is filled in but not saved. As on the web, it cancels the event `beforeunload`:
+
+```js
+const form = document.querySelector("WebForm");
+const ask = (event) => event.preventDefault();
+
+form.addEventListener("input", () => window.addEventListener("beforeunload", ask));
+form.addEventListener("submit", () => window.removeEventListener("beforeunload", ask));
+```
+
+The app then asks whether to leave the page, in the language of the user. The words come from the app, and a page cannot change them, as in a browser. If the user wants to stay, nothing happens.
+
+The app only asks if the page would be lost. The user can always come back to a page that another one covers, and finds it as it was. So unlike in a browser, a link asks nothing:
+
+| What happens | The app can ask |
+|---|---|
+| The user goes back, by one page or by several, or closes a sheet or a cover that a link has opened. A script calls `history.back()` | Yes |
+| Another page takes the place of this one: after `location.replace()`, after a link or a form to the address of the page itself, or with the hints `replace` and `popToRoot` (§7.2) | Yes |
+| The user or a script loads the page again | Yes |
+| The window closes, or the user quits the app | Yes, also for covered pages |
+| A link, a form or a script opens another page of the app, which covers this one | No |
+| The user chooses another tab | No |
+| The page stays: a link opens the browser, or the navigation fails | No |
+
+- **What the page hears:** As in a browser, `beforeunload` comes each time before another page takes the screen, and before the window closes, also when nobody is asked. But after a link or a form, it only comes when the other page is there. A browser sends it before the request, so there a page also hears it before a download. Here, it only comes so early if a form with `post` goes to the address of the page itself, because the user cannot take the data back later.
+- **Not without the user:** The app only asks if the user has done something on this page, such as a tap or a key. It asks once, for all pages that would be lost. If the page does not answer within one second, the app goes on. So no page can hold the user.
+- **Listen only while there is something to lose,** as in the example. While a page listens, the app has to ask it before anything moves. So on the way back, the page no longer follows the finger, and a sheet springs back. Where only the system can ask, as when a window closes on an iPad, it does so whenever the page listens.
+- **A sheet that a modifier has opened is no page.** Nobody asks when the user closes it. In SwiftUI, the page holds it with `interactiveDismissDisabled(attr(isChanged, false))`, and has a button that closes it.
+- **A system can end an app without a question,** as a phone does in the background. So a page that must not lose anything also saves a draft when it hears `visibilitychange`, as on the web.
+
+[Section 9.5 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#95-leaving-a-page) says what the engine and the client do for this.
 
 ---
 
@@ -1199,4 +1234,5 @@ Exact alignment of `fyre-swiftui` against VML:
 | External `<link rel="stylesheet" href="..."/>` & inline `<style>` (VSS) | **Implemented (Shared `crane-mock` + Bridge Contract)** | Shared Zig [`crane-mock`](https://github.com/fyre-project/crane-mock) (`LocalVMLMockHost`, `RenderCommit.styleTable`, `FyreDialectCapabilities`), SwiftUI §11 partitioning ([VSS](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)); live engine transport awaits Crane |
 | `<WebForm>` (§6.5) | **Not yet** | [fyre-swiftui #215](https://github.com/fyre-project/fyre-swiftui/issues/215) |
 | `photosPicker` (§13.2) | **Not yet** | A script can already open the photo library with `fyre.filePicker` |
+| `beforeunload` (§7.4) | **Not yet** | [fyre-swiftui #224](https://github.com/fyre-project/fyre-swiftui/issues/224) |
 | Live `<script>`, Service Workers, Cache API, CDP/in-process bridge | **Awaiting Crane** | Supplied by the browser engine when integrated |
