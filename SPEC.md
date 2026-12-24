@@ -638,6 +638,27 @@ Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `win
 - **The back button and a swipe** go back in the history, as `history.back()` does. The page below is still there, so the user sees it at once, already during the swipe. A page that can ask first stays until it has been asked (§7.4).
 - **A page that another one covers** stays as it is, but nothing runs in it until the user comes back. Meanwhile, its `WebSocket`, `WebTransport` and `EventSource` are closed. When it comes back, it hears `close`, and its script connects again as after any lost connection. An `EventSource` does that by itself. A request that is still running goes on, such as an upload with `fetch`, and the page gets the answer when it comes back. After `pushState`, the page is the same, so nothing is closed. [Section 9.1 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#91-navigationcoordinator-history--covered-pages) says how long a page is kept.
 
+#### The Back Button
+
+The client keeps one back stack around all pages of a tab. A page does not have to contain one. From every page to every other page, there is the animation, the back button and the back gesture of the platform, as far as its toolkit has them.
+
+- **The outermost stack:** If the outermost element of a page is the stack of the dialect, such as `<NavigationStack>`, it stands for the client's stack, and there is no second one. Its title and its `style` apply to this page only. The first page has a bar only if it contains a stack, as in a native app.
+- **Stacks further inside:** A page can have more of them, for example one in each `<Tab>` or in a column. Each one shows its own children.
+- **Where the next page appears:** If it has a stack at the same place, it appears in that stack, and everything around the stack stays on the screen. Two stacks are at the same place if they have the same `id`. If one of them has none, they are if the same tags and tab values are around them. Every other page covers everything, also the tabs. Nobody can use a covered page, and a screen reader does not find it.
+- **Several stacks:** The one that the user has just used counts: the one with the link, otherwise the one in the selected tab, otherwise the first one. "Back" in a stack leads to the page that it showed before. The other stacks stay as they are.
+- **The selected tab** stays selected, unless the next page selects another one than the page before. This also counts for `replace` and `popToRoot` (§7.2).
+- **A page that comes back** through the history appears where it was. If that place is gone, it covers everything.
+- **On a sheet or a cover,** a stack is always one of its own. Its `style` applies to the whole stack, for example a transition. If the next page has a stack at the same place, it appears in the sheet, too. Otherwise the sheet closes.
+
+```xml
+<TabView>
+  <Tab title="Inbox" value="inbox"><NavigationStack><List>…</List></NavigationStack></Tab>
+  <Tab title="Settings" value="settings"><NavigationStack><Form>…</Form></NavigationStack></Tab>
+</TabView>
+```
+
+If a mail opens with the same two tabs, it appears in the stack of the inbox, and the user can still go to the settings. If it opens without tabs, it covers them.
+
 #### Links to Other Websites
 
 An app shows only its own sites: the site of the first address that it opens, and those that its developer adds. All of them use `https`. Every other website opens in the browser of the system, where the user sees its address.
