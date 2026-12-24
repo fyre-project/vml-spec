@@ -665,7 +665,7 @@ Navigation commits MAY carry optional presentation hints (via HTTP header, link 
 ### 7.3 Deep Links, Multi-Window & State Restoration
 
 - **Deep Links / Universal Links:** Native clients validate incoming URLs (only the app's own sites, rejecting path traversal and dangerous schemes) before navigating the active tab.
-- **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback. The `target` of a form works in the same way (Section 6.5).
+- **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback. The `target` of a form works in the same way (Section 6.5). `window.close()` closes a window that was opened like this, and no other one, unless the app allows it.
 - **State Restoration:** Native clients MAY persist a bounded (≤ 64 KB) snapshot of active URL, title, and scroll offsets in platform scene storage (`@SceneStorage` / `NSUserActivity`) with strict schema-version validation on restore. Only an address of the app's own sites is restored.
 
 ### 7.4 Leaving a Page
