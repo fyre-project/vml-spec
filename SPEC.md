@@ -760,7 +760,7 @@ Element names MUST match their exact PascalCase SwiftUI type names (e.g., `<Text
 2. **Finite Numbers:** Decimal integers or floating-point numbers (`"12"`, `"0.5"`, `"-8.5"`). Non-finite values (`NaN`, `Infinity`, `-Infinity`) and hex floats MUST be rejected with a warning diagnostic and safe default fallback.
 3. **Booleans:** Follow Section 3.4 (presence booleans vs. explicit `"true"` / `"false"`).
 4. **Enums:** Clients MUST accept both dotless (`alignment="leading"`) and leading-dot (`alignment=".leading"`) forms, trimming surrounding ASCII whitespace.
-5. **Ranges:** Numeric range controls (`<Slider>`, `<Gauge>`) MUST accept Swift range syntax (`in="0...1"`, `in="0..<100"`) as well as explicit bound attributes (`min`/`lowerBound`, `max`/`upperBound`). Inverted bounds MUST be normalized safely with a warning diagnostic.
+5. **Ranges:** Numeric range controls (`<Slider>`, `<Gauge>`) MUST accept Swift range syntax (`in="0...1"`, and `in="0..&lt;100"`, because XML has no `<` in an attribute) as well as explicit bound attributes (`min`/`lowerBound`, `max`/`upperBound`). Inverted bounds MUST be normalized safely with a warning diagnostic.
 6. **Reserved Dialect Attributes:**
    - `id` — Stable element identity (maps to SwiftUI `.id(...)` except on `<NavigationStack>` where `.id` must not tear down navigation state).
    - `tag` — Selection identity (`.tag(...)`) for `<Picker>`, `<TabView>`, `<List>` and `<Table>`: the value that the control gets when the user picks this choice or row. Without a `tag`, a choice of a `<Picker>` has its text as its value, and a row has its `id`. Only the attribute counts, and not a `tag(...)` in a style, because a style never changes what a page sends.
