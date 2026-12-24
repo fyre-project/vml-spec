@@ -414,7 +414,7 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 | Boolean Toggle (`<Toggle>`) | `isOn="true\|false"` | `input`, `change` |
 | Numeric Range (`<Slider>`, `<Stepper>`) | `value`, `in="min...max"` (or `min`/`max`), `step` | `input` (each step), `change` (a slider: when the thumb is let go) |
 | Selection (`<Picker>`, `<TabView>`, `<List>`, `<Table>`) | `selection` (single or JSON array for multi-select) | `input`, `change` |
-| Date (`<DatePicker>`, `<MultiDatePicker>`) | `value`: `2026-12-24`, `18:30` or `2026-12-24T18:30`, in the time zone of the user. A value with a time zone, such as `2026-12-24T17:30:00Z`, is converted to it. Several days are a JSON array. After a change by the user, a script gets the date like this, too | `input`, `change` |
+| Date (`<DatePicker>`, `<MultiDatePicker>`) | `value`: `2026-12-24`, `18:30` or `2026-12-24T18:30`, in the time zone of the user. A value with a time zone, such as `2026-12-24T17:30:00Z`, is converted to it. Several days are a JSON array. `min` and `max` are the first and the last one that the user can choose. After a change by the user, a script gets the date like this, too | `input`, `change` |
 | Color (`<ColorPicker>`) | `value` (CSS color) | `input`, `change` |
 | Disclosure (`<DisclosureGroup>`) | `isExpanded="true\|false"` | `input`, `change` |
 | Buttons & Activation (`<Button>`) | `disabled`, `role` | `click`. With `type="submit"` or `type="reset"`, it then sends or resets its form (§6.5) |
