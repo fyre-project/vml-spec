@@ -61,6 +61,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 10. **What a platform does not have** is unknown there, and nothing stands in for it. A page asks with `@supports` (§14).
 11. **Forms:** `<WebForm>` sends the values of its controls, as a form in a browser does (§6.5).
 12. **Dates** without a time zone are meant in the time zone of the user, and a control gives them to the page like that (§6.2).
+13. **A page is shown** whatever its HTTP status is. The `error` template is for an error status without a page (§5.3).
 
 ### From VML 1.0 to 2.1.0
 
@@ -343,7 +344,7 @@ Four lifecycle template names are reserved when placed on a **direct child eleme
 | `launch` | Application or tab starting up before the first connection or render completes. |
 | `connecting` | Initial connection in flight, reload in flight, or a live transport, such as a WebSocket, actively reconnecting. |
 | `disconnected` | No `<body>` could be loaded because the device is offline (Service Worker cache miss + no network), OR the live transport explicitly entered a disconnected state. |
-| `error` | Non-offline load failure (HTTP 4xx/5xx, TLS failure, malformed VML, unrecoverable runtime load error). The answer to a form is no failure if it has a page, whatever its status is (Section 6.5). |
+| `error` | Non-offline load failure (HTTP 4xx/5xx without a page, TLS failure, malformed VML, unrecoverable runtime load error). A page of the server is shown whatever its status is, as in a browser. An answer that is not VML, such as the HTML page of a proxy, counts as one without a page. |
 
 **Scoping Rule:** Elements carrying `template="launch"`, `template="connecting"`, `template="disconnected"`, or `template="error"` inside `<body>` (or nested below direct children of `<head>`) MUST NOT be treated as lifecycle templates; they are ordinary ViewBuilder slots.
 
@@ -417,7 +418,7 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 | Color (`<ColorPicker>`) | `value` (CSS color) | `input`, `change` |
 | Disclosure (`<DisclosureGroup>`) | `isExpanded="true\|false"` | `input`, `change` |
 | Buttons & Activation (`<Button>`) | `disabled`, `role` | `click`. With `type="submit"` or `type="reset"`, it then sends or resets its form (§6.5) |
-| Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `searchable`, `continuityDevicePicker`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user or a form with `method="dialog"` (§6.5) closes it |
+| Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `fileImporter`, `searchable`, `continuityDevicePicker`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user or a form with `method="dialog"` (§6.5) closes it |
 | Pull-to-Refresh (`refreshable()`) | — | `refresh` (settles cleanly on next render commit) |
 
 [Section 4.2 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#42-normative-wire-enumerations--payloads-fyre_wire_v2) says which message each user action sends.
@@ -556,7 +557,7 @@ A form sends what the user sees. A control without a `name` sends nothing.
 
 #### Where the Answer Goes
 
-- **One of the app's own sites** (§7.1): The app shows the page that it answers with, as after a `<NavigationLink>`. It also shows a page with an error status, for example the same form with `422` and a word on what is wrong.
+- **One of the app's own sites** (§7.1): The app shows the page that it answers with, as after a `<NavigationLink>`, whatever its status is (§5.3). So a server can answer with `422` and the same form, and say what is wrong.
 - **Another website:** The table in §7.1 says what happens.
 - **After `method="post"`,** the app never sends the data a second time without asking the user: not for a reload or a `retry`, not when the user goes back, and not when the network returns. A server that answers with a redirect (`303 See Other`) spares the user this question. When the system restores a window, the address is opened without the data.
 - **`target="_blank"`** opens the answer in a new window, as `window.open` does (§7.3). This only works with `get`, and only if no password is sent with it. Otherwise, the answer comes in the same window.
@@ -610,7 +611,7 @@ After `reset()`, the page hears `reset`, and can cancel it. Then the controls sh
 | A file field has `accept`, `multiple` and a made-up path as its `value`. It shows the names of its files, and hears `cancel` | The types and the number are arguments of `fileImporter`. There is only `files`, the page shows the names itself, and the element hears `dismiss` | The file picker is a modifier, and `dismiss` is its event (§6.2) |
 | A checkbox hears `click` before `input` | A `<Toggle>` only hears `input` and `change` | §6.2 |
 | `aria-disabled` only tells assistive technology something | It disables the control, exactly as `disabled` does | [Client-spec, Section 10.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#104-wai-aria-accessibility-focus-sync-scroll--live-geometry) |
-| A script can cancel `keydown`, so that Return does not send the form | Only with a hardware keyboard. Cancelling `submit` always works | An on-screen keyboard tells an app no keys |
+| Return gives `keydown`, and then `change` | With an on-screen keyboard and in a `<SecureField>`, `change` comes first | The app only learns of this key from the field, after its text |
 | A script can select text in a password field | Not in a `<SecureField>` | SwiftUI has no way to do it |
 | `<form method="dialog">` closes a `<dialog>`, which hears `close` and has `returnValue` | It closes what is around the form. The element with the modifier hears `dismiss`, with `detail.returnValue`. An alert is already closed by then, so it has none | These are the dialogs of VML (§6.2) |
 | Every page is shown, wherever it comes from | Only pages of the app's own sites | §7.1 |
