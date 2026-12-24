@@ -59,6 +59,8 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 8. **The client profile** goes only to the app's own sites. A server whose answer depends on it sends `Vary: Accept` (§4.2).
 9. **The grammars** are complete, and all examples of this document are checked against them (§9, §11.4).
 10. **What a platform does not have** is unknown there, and nothing stands in for it. A page asks with `@supports` (§14).
+11. **Forms:** `<WebForm>` sends the values of its controls, as a form in a browser does (§6.5).
+12. **Dates** without a time zone are meant in the time zone of the user, and a control gives them to the page like that (§6.2).
 
 ### From VML 1.0 to 2.1.0
 
@@ -209,6 +211,7 @@ A conforming VML client:
   - PascalCase dialect elements such as `<Link>`, `<Title>`, `<Template>`, `<Style>`, `<Body>`, `<Head>`, `<Meta>`, `<Script>`, and `<Vml>` are valid dialect elements and MUST NOT be rejected as reserved envelope tags.
   - Attempting to register any of the 9 exact lowercase reserved tags as a dialect Custom Element MUST be rejected (`FYRE-TAG-004`).
 - **Dialect Elements:** Defined by the dialect profile (e.g., PascalCase SwiftUI types in Part II).
+- **`<WebForm>`** (Section 6.5) comes from no toolkit, so it has the same name in every dialect.
 
 ### 3.3 Entity Encoding & Whitespace
 
@@ -216,14 +219,14 @@ A conforming VML client:
 - White space in text content is space, tab, line feed and carriage return. Every other character is drawn as it is, the non-breaking space (`&#160;`) included.
 - Clients MUST draw text directly inside any element without the white space at its start and end, and each run of white space in between as one space. Text that is only white space draws nothing.
 - Inside `<Text>`, text next to an inline element (`<Text>`, `<Link>`, `<Image>`) keeps one space on that side if it has white space there. A nested `<Text>` or `<Link>` keeps one space at its own start and end, unless the white space there contains a line break. White space between two inline elements is one space, or nothing if it contains a line break.
-- Attribute values that hold text, such as `verbatim` on `<Text>` and `value` on `<TextField>` and `<TextEditor>`, and text that a user has edited keep every space and line break.
+- Attribute values that hold text, such as `verbatim` on `<Text>` and `value` on `<TextField>` and `<TextEditor>`, and text that a user has edited keep every space and line break. Only a text field with one line has no line breaks (Section 6.5).
 - Attribute values are NOT whitespace-normalized except where individual numeric/enum parsers explicitly trim leading/trailing ASCII whitespace.
 
 ### 3.4 Boolean Attribute Semantics
 
 Because native toolkits distinguish presence flags from explicit boolean properties (e.g., `showsIndicators` defaults to `true` in SwiftUI), VML defines two strict boolean attribute categories:
 
-1. **Presence Booleans** (e.g., `disabled`, `hidden`, `checked`, `required`, `readonly`, `multiple`, plus dialect flags such as `autofocus`, `decorative`, `rich`):
+1. **Presence Booleans** (e.g., `disabled`, `hidden`, `checked`, `required`, `readonly`, `multiple`, `novalidate`, `formnovalidate`, plus dialect flags such as `autofocus`, `decorative`, `rich`):
    - Absent or explicitly `"false"` or `"0"` → `false`.
    - Present with `""`, `"true"`, `"1"`, or matching attribute name (e.g., `disabled="disabled"`) → `true`.
    - Any other unrecognized value emits `FYRE-ATTR-001` and falls back to `false`. The engine reports it if the attribute holds the value of a control ([client-spec, Section 3.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#34-normative-dialectmanifest-schema-c-abi--fyre_wire_v2-binary-format)), and the client reports all others. For selectors, the engine reads the value in the same way.
@@ -340,7 +343,7 @@ Four lifecycle template names are reserved when placed on a **direct child eleme
 | `launch` | Application or tab starting up before the first connection or render completes. |
 | `connecting` | Initial connection in flight, reload in flight, or a live transport, such as a WebSocket, actively reconnecting. |
 | `disconnected` | No `<body>` could be loaded because the device is offline (Service Worker cache miss + no network), OR the live transport explicitly entered a disconnected state. |
-| `error` | Non-offline load failure (HTTP 4xx/5xx, TLS failure, malformed VML, unrecoverable runtime load error). |
+| `error` | Non-offline load failure (HTTP 4xx/5xx, TLS failure, malformed VML, unrecoverable runtime load error). The answer to a form is no failure if it has a page, whatever its status is (Section 6.5). |
 
 **Scoping Rule:** Elements carrying `template="launch"`, `template="connecting"`, `template="disconnected"`, or `template="error"` inside `<body>` (or nested below direct children of `<head>`) MUST NOT be treated as lifecycle templates; they are ordinary ViewBuilder slots.
 
@@ -378,7 +381,7 @@ Lifecycle templates MAY declare `presentation="automatic" | "overlay" | "replace
 Because `disconnected` and `error` templates frequently render when no server or JavaScript runtime is reachable, VML defines two zero-JS declarative hooks active **exclusively inside lifecycle templates**:
 
 1. **Local `<Button action="...">`:**
-   - `action="retry"` — Retries the last failed navigation URL (or reloads/re-opens the tab if no failed URL is recorded).
+   - `action="retry"` — Retries the last failed navigation URL (or reloads/re-opens the tab if no failed URL is recorded). If this would send a form a second time, the app asks the user first (Section 6.5).
    - `action="reload"` — Reloads the active session.
    - `action="back"` — Dismisses an uncommitted navigation failure cover to reveal the intact `<body>` underneath, or traverses history backward when no `<body>` is rendered.
    - Nothing else in a lifecycle template acts on the live page: clients MUST drop every other tap, edit, focus change, in-app link and custom event from it, and report a diagnostic.
@@ -398,6 +401,7 @@ VML documents run inside a real browser engine (Crane) with a standard DOM tree:
 - `<script>` elements in `<head>` or `<body>` execute with standard web semantics (classic scripts, `type="module"`, `defer`, `async`).
 - Standard DOM mutation APIs (`createElementNS("https://fyre.dev/vml", tag)`, `appendChild`, `insertBefore`, `removeChild`, `setAttribute`, `removeAttribute`, `textContent`, `MutationObserver`) operate directly on VML nodes and emit atomic render commits to the native client.
 - Client-side frameworks (React, Svelte, Vue, Solid, htmx, Alpine, LiveView JS) mutate the VML DOM identically to an HTML DOM, except element creation uses `createElementNS("https://fyre.dev/vml", tag)` (or a VML document's case-preserving `createElement`) so exact tag casing is preserved.
+- For a script, an element of the dialect is a `VMLElement`, a subclass of `Element`. It is never an `HTMLElement`, but it has what a script needs from one, such as `click()`, `focus()` and `dataset`.
 
 ### 6.2 Controlled Form Inputs & Single Source of Truth
 
@@ -405,14 +409,15 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 
 | Control Concept | Authoritative Attributes | Dispatched DOM Events |
 |---|---|---|
-| Text Input (`<TextField>`, `<SecureField>`, `<TextEditor>`) | `value` (or `text`), `prompt` / placeholder text | `input` (each edit), `change` (Return, or leaving the control after an edit), `submit` (Return, not in `<TextEditor>`), `focus`, `blur`. A `<TextField>` and a `<TextEditor>` also send `compositionstart`, `compositionupdate` and `compositionend` for a word that the user composes with an input method, have `selectionStart` and `selectionEnd`, and send `selectionchange` when the user selects something else. Where a platform cannot tell what is selected, the client leaves all three out of the manifest |
+| Text Input (`<TextField>`, `<SecureField>`, `<TextEditor>`) | `value` (or `text`), `prompt` / placeholder text | `input` (each edit), `change` (Return, or leaving the control after an edit), `submit` (Return, not in `<TextEditor>`; in a form, the form hears it instead, see §6.5), `focus`, `blur`. A `<TextField>` and a `<TextEditor>` also send `compositionstart`, `compositionupdate` and `compositionend` for a word that the user composes with an input method, have `selectionStart` and `selectionEnd`, and send `selectionchange` when the user selects something else. Where a platform cannot tell what is selected, the client leaves all three out of the manifest |
 | Boolean Toggle (`<Toggle>`) | `isOn="true\|false"` | `input`, `change` |
 | Numeric Range (`<Slider>`, `<Stepper>`) | `value`, `in="min...max"` (or `min`/`max`), `step` | `input` (each step), `change` (a slider: when the thumb is let go) |
 | Selection (`<Picker>`, `<TabView>`, `<List>`, `<Table>`) | `selection` (single or JSON array for multi-select) | `input`, `change` |
-| Date / Color (`<DatePicker>`, `<ColorPicker>`) | `value` (ISO-8601 date/time or CSS color) | `input`, `change` |
+| Date (`<DatePicker>`, `<MultiDatePicker>`) | `value`: `2026-12-24`, `18:30` or `2026-12-24T18:30`, in the time zone of the user. A value with a time zone, such as `2026-12-24T17:30:00Z`, is converted to it. Several days are a JSON array. After a change by the user, a script gets the date like this, too | `input`, `change` |
+| Color (`<ColorPicker>`) | `value` (CSS color) | `input`, `change` |
 | Disclosure (`<DisclosureGroup>`) | `isExpanded="true\|false"` | `input`, `change` |
-| Buttons & Activation (`<Button>`) | `disabled`, `role` | `click` |
-| Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `searchable`, `continuityDevicePicker`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user closes it |
+| Buttons & Activation (`<Button>`) | `disabled`, `role` | `click`. With `type="submit"` or `type="reset"`, it then sends or resets its form (§6.5) |
+| Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `searchable`, `continuityDevicePicker`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user or a form with `method="dialog"` (§6.5) closes it |
 | Pull-to-Refresh (`refreshable()`) | — | `refresh` (settles cleanly on next render commit) |
 
 [Section 4.2 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#42-normative-wire-enumerations--payloads-fyre_wire_v2) says which message each user action sends.
@@ -450,6 +455,173 @@ fyre.withAnimation(".bouncy", () => {           // Animates everything that the 
 - A call that is refused or fails rejects its promise with a `DOMException`. [Section 7.4 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#74-strict-unidirectional-data-flow-attr-customevent--nativefunction) names the errors, and section 8.2 lists the capabilities with their arguments.
 - `fyre.withAnimation` takes an animation in the syntax of the dialect, as in `animation(.bouncy)`. Elements that are added or removed run their `transition` in it.
 
+### 6.5 Forms
+
+`<WebForm>` gathers the values of its controls and sends them to a server, as a form in a browser does. It draws nothing by itself, like `<Group>` in SwiftUI. So it can be anywhere in a page, and can have anything in it.
+
+`<WebForm>` comes from no toolkit, so it has the same name in every dialect, and so have the attributes in this section. Everything in it is a regular view of the dialect. The `<Form>` of SwiftUI is something else: it arranges rows and sends nothing.
+
+VML is a language of its own, but its forms work as the web knows them. Where this section says nothing else, [Section 4.10 of the HTML Standard](https://html.spec.whatwg.org/multipage/forms.html) counts: for what belongs to a form, what it sends, how it checks the values, and which events a page hears in which order.
+
+```xml
+<WebForm action="/profile" method="post" enctype="multipart/form-data" style="toolbar(content: :actions)">
+  <Form>
+    <TextField name="_csrf_token" value="b7Qx2e" hidden="true"/>
+    <Section>
+      <TextField name="name" value="Ada" required="true" autocomplete="name">Name</TextField>
+      <TextField name="email" type="email" required="true" autocomplete="email">Email</TextField>
+      <DatePicker name="birthday" value="1990-12-10" displayedComponents="date">Birthday</DatePicker>
+      <Picker name="language" selection="en">
+        <Text template="label">Language</Text>
+        <Text tag="en">English</Text>
+        <Text tag="de">German</Text>
+      </Picker>
+      <Toggle name="news" value="weekly" isOn="true">Newsletter</Toggle>
+      <Button id="photo" name="photo" choosing="false"
+              style="fileImporter(isPresented: attr(choosing), allowedContentTypes: [.image])">Choose a Photo</Button>
+    </Section>
+    <Button type="reset">Undo All Changes</Button>
+  </Form>
+  <ToolbarItem template="actions" placement="confirmationAction">
+    <Button type="submit">Save</Button>
+  </ToolbarItem>
+</WebForm>
+```
+
+```js
+// The page opens the file picker, and shows which file the user has chosen.
+const photo = document.querySelector("#photo");
+photo.addEventListener("click", () => photo.setAttribute("choosing", "true"));
+photo.addEventListener("dismiss", () => photo.setAttribute("choosing", "false"));
+photo.addEventListener("change", () => { photo.textContent = photo.files[0].name; });
+```
+
+"Save" sends this to `/profile`, as `multipart/form-data`:
+
+```text
+_csrf_token  b7Qx2e
+name         Ada
+email        ada@example.com
+birthday     1990-12-10
+language     en
+news         weekly
+photo        the file that the user has chosen
+```
+
+#### Attributes of a Form
+
+They mean the same as in HTML, and have the same defaults. Only the `type` of a `<Button>` is different.
+
+| On | Attributes |
+|---|---|
+| `<WebForm>` | `action`, `method` (`get`, `post` or `dialog`), `enctype`, `accept-charset`, `target`, `rel`, `novalidate`, `autocomplete`, `name` |
+| `<Button>` | `type` (`submit` or `reset`), `form`, `disabled` |
+| `<Button type="submit">` | `name`, `value`, `formaction`, `formmethod`, `formenctype`, `formtarget`, `formnovalidate` |
+| Every control | `name`, `form`, `disabled` |
+| Every control that can be empty | `required`. The next table says what counts as empty |
+| `<TextField>`, `<SecureField>`, `<TextEditor>` | `minlength`, `maxlength`, `readonly`, `dirname`, and `autocomplete`, which says what the field is for, such as `username` or `one-time-code`, so that the system can fill it in |
+| `<TextField>`, `<SecureField>` | `pattern`, and `title` with an explanation of it for the user |
+| `<TextField>` | `type`: `text`, `search`, `tel`, `url`, `email` (also with `multiple`) or `number` (also with `min`, `max` and `step`). Anything else counts as `text`, so a password needs a `<SecureField>` |
+| `<DatePicker>` | `readonly` |
+| `<Toggle>` | `value` |
+
+- **Everything in the document counts,** whether it is on the screen or not: far down in a long list, in a closed sheet, or behind `hidden`. With `form="profile"`, a control or a button belongs to the form with this `id`, wherever it is in the page, for example in a toolbar. A form MUST NOT be inside another form.
+- **`<Button type="submit">`** sends the form, and **`<Button type="reset">`** gives each control the value of its attributes again. Both work anywhere in the form, also in a toolbar, a menu or an alert of an element in it. If a script cancels the `click`, neither of them does anything. Without a form, they only send `click`.
+- **Every other `<Button>`** only sends `click`, in a form as everywhere else. In HTML, a button without a `type` would send the form.
+- **Return** in a text field with one line works like a tap on the first submit button that belongs to the form, in the order of the document. Without one, it only sends the form if no other text field with one line belongs to it.
+- **`disabled`** on any element disables all controls and buttons in it, as a `<fieldset>` does in HTML. They send nothing, and no value of them is checked.
+- **`hidden`** on a control sends a value that the user does not see: `<TextField name="step" value="2" hidden="true"/>`. As with `type="hidden"` in HTML, such a control is never checked, does not count for Return, and can have the name `_charset_`. In all else it stays what it is. So a text with several lines needs a `<TextEditor>`, or a `<TextField axis="vertical">`, which tvOS and watchOS have, too. If only an element around the control has `hidden`, the control is like any other.
+- **No style can send a form or change what it sends.** `disabled(true)` in a style only changes how a control looks and feels, and its value is still sent. Only the file picker counts, and only in the `style` attribute of an element, not in a stylesheet.
+
+#### What Each Control Sends
+
+A form sends what the user sees. A control without a `name` sends nothing.
+
+| Control | Sends | Empty for `required` |
+|---|---|---|
+| `<TextField>`, `<SecureField>`, `<TextEditor>` | The text. A field with one line has no line breaks in it. `email` and `url` lose the spaces around them. `number` is written like `1234.5`, whatever the number format of the user is. With a `format`, the text is the value and not its look: `0.25` for 25 %, and a date as in a `<DatePicker>` | No text, or no number where `number` wants one |
+| `<Toggle>` | Its `value`, or `on` if it has none. Nothing if it is off | Off |
+| `<Picker>` | The `tag` of the choice, or its text (§10.2). Nothing without a choice | No choice, or one with `tag=""`, such as "Please choose" |
+| `<List>`, `<Table>` with a `selection` | The `tag` or the `id` of each selected row, in the order of the rows | No row is selected |
+| `<Slider>`, `<Stepper>` | The number, like `0.5`. Without a value, the lowest one, or `0` | Never |
+| `<DatePicker>` | `2026-12-24`, `18:30` or `2026-12-24T18:30`, as its `displayedComponents` say, in the time zone of the user | Never. Without a value, it has the moment when it came into the page |
+| `<MultiDatePicker>` | Each day, like `2026-12-24`, the earliest first | No day is selected |
+| `<ColorPicker>` | `#1a2b3c`, or `color(srgb 0.1 0.17 0.24 / 0.5)` if the color is translucent. Black without a value | Never |
+| An element with `fileImporter` | Each file that the user has chosen, or one empty file. Only `enctype="multipart/form-data"` sends what is in a file, and the others send its name | No file is chosen |
+| The submit button that was pressed | Its `value`, if it has a `name` | |
+
+- **Files** come from the regular file picker, in SwiftUI from `fileImporter`. If an element has this modifier in its `style` attribute, and a `name`, the files belong to its form. The types, and whether there can be several, are arguments of the modifier. The element hears `input` and `change`, and then the event of `onCompletion`. A script finds the files in its property `files`, and the page shows their names itself. The modifier belongs on an element that sends nothing by itself, such as a `<Button>` without `type`. A control or a submit button with it still sends only its own value, and no files. tvOS and watchOS have no `fileImporter` (§14).
+- **No values of a form** are an open `<DisclosureGroup>` or `<Section>`, the tab of a `<TabView>`, and the text in the field of `searchable`.
+- An element that the app has registered can be a control, too ([client-spec, Section 7.1](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#71-custom-views--elements)), and so can one that a script has defined with `formAssociated`, as in HTML.
+
+#### Where the Answer Goes
+
+- **One of the app's own sites** (§7.1): The app shows the page that it answers with, as after a `<NavigationLink>`. It also shows a page with an error status, for example the same form with `422` and a word on what is wrong.
+- **Another website:** The table in §7.1 says what happens.
+- **After `method="post"`,** the app never sends the data a second time without asking the user: not for a reload or a `retry`, not when the user goes back, and not when the network returns. A server that answers with a redirect (`303 See Other`) spares the user this question. When the system restores a window, the address is opened without the data.
+- **`target="_blank"`** opens the answer in a new window, as `window.open` does (§7.3). This only works with `get`, and only if no password is sent with it. Otherwise, the answer comes in the same window.
+- **`method="dialog"`** sends nothing to a server. It closes the sheet, cover, popover, inspector, alert or confirmation dialog around the form. The page hears `submit` from the form, and then `dismiss`, as if the user had closed it, with the `value` of the submit button in `detail.returnValue`.
+
+A password belongs in a form with `post`. With `get` it becomes a part of the address, as in a browser. The app keeps such an address without its query, so that the password is not in the history, in a log or on another device.
+
+#### Wrong Values
+
+If a value is wrong, nothing is sent. Every wrong control hears `invalid`. The app goes to the first one, gives it the focus, and says in the language of the user what is wrong. If a script cancels `invalid`, the app shows nothing for this control. `setCustomValidity("…")` says that a value is wrong for a reason that only the page knows. `novalidate` on the form or `formnovalidate` on the submit button turns the checks off. The selectors `:invalid` and `:user-invalid` find wrong controls ([VSS, Section 5.1](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#51-supported-selector-constructs)). As on the web, a server still has to check everything itself.
+
+The app opens nothing by itself. If all wrong controls are in a closed sheet or in another tab, the user sees nothing, and only the console says why. So the page has to open it. `invalid` does not bubble, so the listener on the form needs `true`:
+
+```js
+form.addEventListener("invalid", (event) => {
+  event.target.closest("DisclosureGroup")?.setAttribute("isExpanded", "true");
+}, true);
+```
+
+#### Forms in Scripts
+
+For a script, a `<WebForm>` is a `VMLFormElement`: `form.tagName` is `WebForm`. It has the properties, methods and events of a form in HTML, such as `elements`, `submit()`, `requestSubmit()`, `reset()` and `checkValidity()`, and `document.forms` lists it. As in a browser, `requestSubmit(button)` and `new FormData(form, button)` only take a submit button of this form. Its controls have `form`, `name`, `type`, `value`, `defaultValue`, `validity`, `validationMessage`, `setCustomValidity()` and all else that a control of their kind has, such as `checked` on a `<Toggle>`.
+
+```js
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const answer = await fetch(form.action, { method: form.method, body: new FormData(form, event.submitter) });
+});
+```
+
+After `reset()`, the page hears `reset`, and can cancel it. Then the controls show the values of their attributes again. No attribute changes.
+
+#### What Is Different From a Browser
+
+| In a browser | In VML | Why |
+|---|---|---|
+| A form is an `HTMLFormElement` with the tag `FORM`. `elements` is an `HTMLFormControlsCollection` | It is a `VMLFormElement` with the tag `WebForm`. `elements` is a `VMLFormControlsCollection` | No VML element is an HTML element |
+| `required` is enough | `required="true"`. `required="false"` means no | VML is XML (§3.4) |
+| A `<button>` in a form sends it, unless it has another `type` | A `<Button>` only does with `type="submit"` | The buttons of a toolbar, a menu, an alert or a swipe action are children of the element that they belong to. So they are in the form, too, and "Cancel" would send it |
+| There are `<label>`, `<legend>`, `<fieldset>`, `<datalist>`, `<output>`, radio buttons and image buttons | A control has its label in it, `disabled` works on every element, and a `<Picker>` takes the place of radio buttons. There is nothing for the others | A page only has the views of the dialect |
+| `placeholder`, `inputmode`, `autocapitalize`, `spellcheck`, `size` and `rows` are attributes | The placeholder is `prompt`. Modifiers do the rest, such as `keyboardType` | As above |
+| `checked`, `selected` and the content of a `<textarea>` say what a control starts with | `isOn`, `selection` and `value` do | As above |
+| `commandfor` and `popovertarget` on a button open something. `showPicker()` opens the picker of a control | None of them is there. A page opens a sheet or the file picker with an attribute | Data flows in one direction (§6.3) |
+| Once the user has typed something, a new attribute `value` changes nothing | The page can always change the value with it | A page changes what the user sees with attributes |
+| `<input hidden>` is checked and counts for Return. `<input type="hidden">` does neither | A control with `hidden` does neither | There is no `type="hidden"`, and nobody could see what is wrong |
+| A `<select>` starts with its first option. A script can read and change `options` | A `<Picker>` without a `selection` has no choice. There is no `options` | SwiftUI shows no choice then, and only the client knows the choices |
+| `type="range"` goes from 0 to 100, starts in the middle, and moves to the next `step` | A `<Slider>` goes from 0 to 1 and starts at its lowest value. A value between two steps stays | This is what SwiftUI shows |
+| A date can be empty. Outside of `min` and `max`, it is wrong | A `<DatePicker>` always has a date, and moves it to the nearest end of its range. To let the user leave a date out, the page sets `disabled` on it | SwiftUI shows no empty date, and none outside of the range |
+| A date never has a time zone. There are seconds, weeks, months, and times from evening to morning | A value with a time zone is converted (§6.2). There are only days, hours and minutes, and a range never goes over midnight | Servers often have dates in another zone. The pickers of SwiftUI have nothing else |
+| A color is only translucent with `alpha`, and is then always written as `color(srgb …)` | It can be, unless `supportsOpacity="false"`. An opaque one is always written as `#1a2b3c` | This is the default of SwiftUI, and servers know `#1a2b3c` best |
+| A file field has `accept`, `multiple` and a made-up path as its `value`. It shows the names of its files, and hears `cancel` | The types and the number are arguments of `fileImporter`. There is only `files`, the page shows the names itself, and the element hears `dismiss` | The file picker is a modifier, and `dismiss` is its event (§6.2) |
+| A checkbox hears `click` before `input` | A `<Toggle>` only hears `input` and `change` | §6.2 |
+| `aria-disabled` only tells assistive technology something | It disables the control, exactly as `disabled` does | [Client-spec, Section 10.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#104-wai-aria-accessibility-focus-sync-scroll--live-geometry) |
+| A script can cancel `keydown`, so that Return does not send the form | Only with a hardware keyboard. Cancelling `submit` always works | An on-screen keyboard tells an app no keys |
+| A script can select text in a password field | Not in a `<SecureField>` | SwiftUI has no way to do it |
+| `<form method="dialog">` closes a `<dialog>`, which hears `close` and has `returnValue` | It closes what is around the form. The element with the modifier hears `dismiss`, with `detail.returnValue`. An alert is already closed by then, so it has none | These are the dialogs of VML (§6.2) |
+| Every page is shown, wherever it comes from | Only pages of the app's own sites | §7.1 |
+| `target` works with every form | Not with `post`, and not with a password | A new window only gets an address |
+| `post` can go to `http:` | Nothing is sent, unless the page itself comes from `http:` on the same computer, as during development | Everybody on the way could read the data |
+| A window that is opened again after a restart can send a `post` again, if the user agrees | It opens the address without the data | The app never saves the data |
+| After `get`, the whole address is in the history, also with a password | The app keeps the address of a form with a password without its query | A password must not be saved |
+| `action` can be `javascript:` or `data:` | Nothing happens | No address of a page can be one (§2.3) |
+| `dirname` sends the direction that `dir` gives | The same, and without `dir` the direction of the app | This is what the user sees |
+| The browser remembers what the user types, and offers it again | The system offers names, addresses, passwords and codes | The app keeps nothing of it |
+
 ---
 
 ## 7. Navigation, History, Modals & Multi-Window
@@ -469,6 +641,8 @@ An app shows only its own sites: the site of the first address that it opens, an
 |---|---|---|
 | `<Link destination="…">`, also inside `<Text>` | Opens in the browser | Opens in the browser |
 | `<NavigationLink destination="…">` | Stays in the app | Opens in the browser |
+| A `<WebForm>` with `method="get"` | Stays in the app | Opens in the browser, but only right after a tap |
+| A `<WebForm>` with `method="post"` | Stays in the app | The app sends the data. If the other website answers with a redirect to one of the app's own sites, the app shows that page. If the redirect leads elsewhere, the browser opens that address, but only right after a tap. A page that the other website answers with itself is not shown, and the console says so |
 | `window.location`, a redirect | Stays in the app | Opens in the browser, but only right after a tap |
 | `window.open` | Opens a new window of the app, but only right after a tap | Opens in the browser, but only right after a tap |
 
@@ -486,7 +660,7 @@ Navigation commits MAY carry optional presentation hints (via HTTP header, link 
 ### 7.3 Deep Links, Multi-Window & State Restoration
 
 - **Deep Links / Universal Links:** Native clients validate incoming URLs (only the app's own sites, rejecting path traversal and dangerous schemes) before navigating the active tab.
-- **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback.
+- **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback. The `target` of a form works in the same way (Section 6.5).
 - **State Restoration:** Native clients MAY persist a bounded (≤ 64 KB) snapshot of active URL, title, and scroll offsets in platform scene storage (`@SceneStorage` / `NSUserActivity`) with strict schema-version validation on restore. Only an address of the app's own sites is restored.
 
 ---
@@ -588,11 +762,11 @@ Element names MUST match their exact PascalCase SwiftUI type names (e.g., `<Text
 5. **Ranges:** Numeric range controls (`<Slider>`, `<Gauge>`) MUST accept Swift range syntax (`in="0...1"`, `in="0..<100"`) as well as explicit bound attributes (`min`/`lowerBound`, `max`/`upperBound`). Inverted bounds MUST be normalized safely with a warning diagnostic.
 6. **Reserved Dialect Attributes:**
    - `id` — Stable element identity (maps to SwiftUI `.id(...)` except on `<NavigationStack>` where `.id` must not tear down navigation state).
-   - `tag` — Selection identity (`.tag(...)`) for `<Picker>`, `<TabView>`, `<List>`.
+   - `tag` — Selection identity (`.tag(...)`) for `<Picker>`, `<TabView>`, `<List>` and `<Table>`: the value that the control gets when the user picks this choice or row. Without a `tag`, a choice of a `<Picker>` has its text as its value, and a row has its `id`. Only the attribute counts, and not a `tag(...)` in a style, because a style never changes what a page sends.
    - `template` — Declares the element as a named slot child (Section 12) or `<head>` lifecycle template (Section 5.3).
    - `style` — SwiftUI view modifier chain (Section 11).
    - `role` — On `<Button>` (`destructive`, `cancel`, `close`, `confirm`) and `<Tab>` (`search`) it is the role of SwiftUI. VoiceOver already knows that these are a button and a tab. On every other element it is the ARIA role (Section 8.1).
-   - `action` — Local offline lifecycle action (`retry`, `reload`, `back`) inside `<head>` lifecycle templates only (Section 5.6).
+   - `action` — On `<Button>`, a local offline lifecycle action (`retry`, `reload`, `back`) inside `<head>` lifecycle templates only (Section 5.6). On `<WebForm>`, the address that gets the data (Section 6.5).
    - `context` — Dynamic lifecycle context binding (`errorMessage`, `statusCode`, `failedURL`) inside `<head>` lifecycle templates only (Section 5.6).
 
 ---
@@ -753,6 +927,7 @@ Children without a `template` attribute belong to `content`. An element without 
 | **Navigation & Tabs** | `<NavigationStack>`, `<NavigationSplitView>`, `<NavigationLink>`, `<TabView>`, `<Tab>` (`title`, `value`, `systemImage`, `image`, `badge`, `role="search"`), `<TabSection>` (`header`), `<HSplitView>`, `<VSplitView>` |
 | **Liquid Glass (OS 26+)** | `<GlassEffectContainer spacing="...">` (not on visionOS) |
 | **Controls & Pickers** | `<Button>`, `<Toggle>`, `<Slider>` (`in`, `min`/`lowerBound`, `max`/`upperBound`, `step`), `<Stepper>`, `<Picker>`, `<DatePicker>`, `<MultiDatePicker>`, `<ColorPicker>`, `<Menu>`, `<Link>`, `<ShareLink>`, `<PasteButton>`, `<EditButton>` (iOS, iPadOS and visionOS), `<RenameButton>` (runs the `renameAction` on it or on a view around it), `<SignInWithAppleButton>` (see below), `<TextFieldLink>` |
+| **Forms** | `<WebForm>` (Section 6.5) around any of these controls. `<Form>` only arranges rows |
 | **Indicators & States** | `<ProgressView>`, `<Gauge>`, `<ContentUnavailableView>` |
 | **Shapes & Graphics** | `<Color>`, `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<UnevenRoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<ContainerRelativeShape>` (the shape that `containerShape` gives to a view around it), `<LinearGradient>` (`startPoint`, `endPoint`), `<RadialGradient>` (`center`, `startRadius`, `endRadius`), `<AngularGradient>` (`center`, and `angle` or `startAngle` with `endAngle`), `<EllipticalGradient>` (`center`, `startRadiusFraction`, `endRadiusFraction`), `<MeshGradient>` (`width`, `height`, `points` or `bezierPoints`, `colors`, `background`, `smoothsColors`, `colorSpace`) |
 | **Toolbars** | `<ToolbarItem>`, `<ToolbarItemGroup>`, `<ToolbarSpacer>` (`sizing="flexible"` or `"fixed"`, `placement`; iOS and macOS 26), `<ToolbarTitleMenu>` |
@@ -794,6 +969,7 @@ The modifiers for input send these events. The names after the arguments are the
 |---|---|
 | `onScrollVisibilityChange(threshold: 0.5, changed)` | `visible` |
 | `onModifierKeysChanged(mask:, initial:, changed)` | `old` and `new`: lists of `capsLock`, `shift`, `control`, `option`, `command`, `numericPad` |
+| `onSubmit(action: entered)`, `onSubmit(of: .search, action: searched)` | Empty. The user has pressed Return in a text field of this view, or in the field of `searchable`. The name is always needed, because no style can send `submit` (§6.5) |
 | `onMoveCommand(perform: moveCommand)` | `direction`: `up`, `down`, `left` or `right` |
 | `onCopyCommand("Ada", perform: copied)`, `onCutCommand("Ada", perform: wasCut)` (macOS) | Empty. After Cut, the page removes the element itself |
 | `exportsItemProviders([.utf8PlainText], onExport: "Ada", onEdit: edited)`, `exportableToServices("Ada", onEdit: edited)` (macOS) | `files` and `text`: what a service has made of it (client-spec 8.2) |
@@ -1018,4 +1194,5 @@ Exact alignment of `fyre-swiftui` against VML:
 | `<Slider in="0...1">`, `<Gauge in="0...1">`, `<ScrollView axis="...">` | **Implemented** | `FyreNumberParsing.parseNumericRange`, `Slider`, `Gauge`, `ScrollView` |
 | `environment(\.locale, ...)` | **Implemented** | `EnvironmentModifier` (`Locale(identifier:)`, `Locale(...)`, `.current`, `.autoupdatingCurrent`, string shorthand) |
 | External `<link rel="stylesheet" href="..."/>` & inline `<style>` (VSS) | **Implemented (Shared `crane-mock` + Bridge Contract)** | Shared Zig [`crane-mock`](https://github.com/fyre-project/crane-mock) (`LocalVMLMockHost`, `RenderCommit.styleTable`, `FyreDialectCapabilities`), SwiftUI §11 partitioning ([VSS](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)); live engine transport awaits Crane |
+| `<WebForm>` (§6.5) | **Not yet** | [fyre-swiftui #215](https://github.com/fyre-project/fyre-swiftui/issues/215) |
 | Live `<script>`, Service Workers, Cache API, CDP/in-process bridge | **Awaiting Crane** | Supplied by the browser engine when integrated |
