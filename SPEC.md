@@ -61,7 +61,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 10. **What a platform does not have** is unknown there, and nothing stands in for it. A page asks with `@supports` (§14).
 11. **Forms:** `<WebForm>` sends the values of its controls, as a form in a browser does (§6.5).
 12. **Dates** without a time zone are meant in the time zone of the user, and a control gives them to the page like that (§6.2).
-13. **A page is shown** whatever its HTTP status is. The `error` template is for an error status without a page (§5.3).
+13. **A page is shown** whatever its HTTP status is. The `error` template is for an error status without a page, and for an answer that is not VML (§5.3).
 
 ### From VML 1.0 to 2.1.0
 
@@ -344,7 +344,7 @@ Four lifecycle template names are reserved when placed on a **direct child eleme
 | `launch` | Application or tab starting up before the first connection or render completes. |
 | `connecting` | Initial connection in flight, reload in flight, or a live transport, such as a WebSocket, actively reconnecting. |
 | `disconnected` | No `<body>` could be loaded because the device is offline (Service Worker cache miss + no network), OR the live transport explicitly entered a disconnected state. |
-| `error` | Non-offline load failure (HTTP 4xx/5xx without a page, TLS failure, malformed VML, unrecoverable runtime load error). A page of the server is shown whatever its status is, as in a browser. An answer that is not VML, such as the HTML page of a proxy, counts as one without a page. |
+| `error` | Non-offline load failure (HTTP 4xx/5xx without a page, an answer that is not VML, such as the HTML page of a proxy, TLS failure, malformed VML, unrecoverable runtime load error). A page of the server is shown whatever its status is, as in a browser. |
 
 **Scoping Rule:** Elements carrying `template="launch"`, `template="connecting"`, `template="disconnected"`, or `template="error"` inside `<body>` (or nested below direct children of `<head>`) MUST NOT be treated as lifecycle templates; they are ordinary ViewBuilder slots.
 
@@ -418,7 +418,7 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 | Color (`<ColorPicker>`) | `value` (CSS color) | `input`, `change` |
 | Disclosure (`<DisclosureGroup>`) | `isExpanded="true\|false"` | `input`, `change` |
 | Buttons & Activation (`<Button>`) | `disabled`, `role` | `click`. With `type="submit"` or `type="reset"`, it then sends or resets its form (§6.5) |
-| Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `fileImporter`, `searchable`, `continuityDevicePicker`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user or a form with `method="dialog"` (§6.5) closes it |
+| Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `fileImporter`, `photosPicker`, `searchable`, `continuityDevicePicker`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user or a form with `method="dialog"` (§6.5) closes it |
 | Pull-to-Refresh (`refreshable()`) | — | `refresh` (settles cleanly on next render commit) |
 
 [Section 4.2 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#42-normative-wire-enumerations--payloads-fyre_wire_v2) says which message each user action sends.
@@ -479,7 +479,7 @@ VML is a language of its own, but its forms work as the web knows them. Where th
       </Picker>
       <Toggle name="news" value="weekly" isOn="true">Newsletter</Toggle>
       <Button id="photo" name="photo" choosing="false"
-              style="fileImporter(isPresented: attr(choosing), allowedContentTypes: [.image])">Choose a Photo</Button>
+              style="photosPicker(isPresented: attr(choosing), selection: attr(chosen), matching: .images)">Choose a Photo</Button>
     </Section>
     <Button type="reset">Undo All Changes</Button>
   </Form>
@@ -490,11 +490,11 @@ VML is a language of its own, but its forms work as the web knows them. Where th
 ```
 
 ```js
-// The page opens the file picker, and shows which file the user has chosen.
+// The page opens the photo library, and shows which photo the user has chosen.
 const photo = document.querySelector("#photo");
 photo.addEventListener("click", () => photo.setAttribute("choosing", "true"));
 photo.addEventListener("dismiss", () => photo.setAttribute("choosing", "false"));
-photo.addEventListener("change", () => { photo.textContent = photo.files[0].name; });
+photo.addEventListener("change", () => { photo.textContent = photo.files[0]?.name ?? "Choose a Photo"; });
 ```
 
 "Save" sends this to `/profile`, as `multipart/form-data`:
@@ -506,7 +506,7 @@ email        ada@example.com
 birthday     1990-12-10
 language     en
 news         weekly
-photo        the file that the user has chosen
+photo        the photo that the user has chosen
 ```
 
 #### Attributes of a Form
@@ -532,7 +532,7 @@ They mean the same as in HTML, and have the same defaults. Only the `type` of a 
 - **Return** in a text field with one line works like a tap on the first submit button that belongs to the form, in the order of the document. Without one, it only sends the form if no other text field with one line belongs to it.
 - **`disabled`** on any element disables all controls and buttons in it, as a `<fieldset>` does in HTML. They send nothing, and no value of them is checked.
 - **`hidden`** on a control sends a value that the user does not see: `<TextField name="step" value="2" hidden="true"/>`. As with `type="hidden"` in HTML, such a control is never checked, does not count for Return, and can have the name `_charset_`. In all else it stays what it is. So a text with several lines needs a `<TextEditor>`, or a `<TextField axis="vertical">`, which tvOS and watchOS have, too. If only an element around the control has `hidden`, the control is like any other.
-- **No style can send a form or change what it sends.** `disabled(true)` in a style only changes how a control looks and feels, and its value is still sent. Only the file picker counts, and only in the `style` attribute of an element, not in a stylesheet.
+- **No style can send a form or change what it sends.** `disabled(true)` in a style only changes how a control looks and feels, and its value is still sent. Only `fileImporter` and `photosPicker` count, and only in the `style` attribute of an element, not in a stylesheet.
 
 #### What Each Control Sends
 
@@ -548,10 +548,10 @@ A form sends what the user sees. A control without a `name` sends nothing.
 | `<DatePicker>` | `2026-12-24`, `18:30` or `2026-12-24T18:30`, as its `displayedComponents` say, in the time zone of the user | Never. Without a value, it has the moment when it came into the page |
 | `<MultiDatePicker>` | Each day, like `2026-12-24`, the earliest first | No day is selected |
 | `<ColorPicker>` | `#1a2b3c`, or `color(srgb 0.1 0.17 0.24 / 0.5)` if the color is translucent. Black without a value | Never |
-| An element with `fileImporter` | Each file that the user has chosen, or one empty file. Only `enctype="multipart/form-data"` sends what is in a file, and the others send its name | No file is chosen |
+| An element with `fileImporter` or `photosPicker` | Each file that the user has chosen, or one empty file. Only `enctype="multipart/form-data"` sends what is in a file, and the others send its name | No file is chosen |
 | The submit button that was pressed | Its `value`, if it has a `name` | |
 
-- **Files** come from the regular file picker, in SwiftUI from `fileImporter`. If an element has this modifier in its `style` attribute, and a `name`, the files belong to its form. The types, and whether there can be several, are arguments of the modifier. The element hears `input` and `change`, and then the event of `onCompletion`. A script finds the files in its property `files`, and the page shows their names itself. The modifier belongs on an element that sends nothing by itself, such as a `<Button>` without `type`. A control or a submit button with it still sends only its own value, and no files. tvOS and watchOS have no `fileImporter` (§14).
+- **Files** come from the regular dialogs of the dialect: in SwiftUI from `fileImporter`, and photos from `photosPicker` (§13.2). If an element has one of the two in its `style` attribute, and a `name`, the files belong to its form. The types, and whether there can be several, are arguments of the modifier. The element hears `input` and `change`, and with `fileImporter` also the event of `onCompletion`. A script finds the files in its property `files`, and the page shows their names itself. The modifier belongs on an element that sends nothing by itself, such as a `<Button>` without `type`. A control or a submit button with it still sends only its own value, and no files. watchOS has `photosPicker`, but no `fileImporter`, and tvOS has neither (§14).
 - **No values of a form** are an open `<DisclosureGroup>` or `<Section>`, the tab of a `<TabView>`, and the text in the field of `searchable`.
 - An element that the app has registered can be a control, too ([client-spec, Section 7.1](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#71-custom-views--elements)), and so can one that a script has defined with `formAssociated`, as in HTML.
 
@@ -600,7 +600,7 @@ After `reset()`, the page hears `reset`, and can cancel it. Then the controls sh
 | There are `<label>`, `<legend>`, `<fieldset>`, `<datalist>`, `<output>`, radio buttons and image buttons | A control has its label in it, `disabled` works on every element, and a `<Picker>` takes the place of radio buttons. There is nothing for the others | A page only has the views of the dialect |
 | `placeholder`, `inputmode`, `autocapitalize`, `spellcheck`, `size` and `rows` are attributes | The placeholder is `prompt`. Modifiers do the rest, such as `keyboardType` | As above |
 | `checked`, `selected` and the content of a `<textarea>` say what a control starts with | `isOn`, `selection` and `value` do | As above |
-| `commandfor` and `popovertarget` on a button open something. `showPicker()` opens the picker of a control | None of them is there. A page opens a sheet or the file picker with an attribute | Data flows in one direction (§6.3) |
+| `commandfor` and `popovertarget` on a button open something. `showPicker()` opens the picker of a control | None of them is there. A page opens a sheet, the files or the photos with an attribute | Data flows in one direction (§6.3) |
 | Once the user has typed something, a new attribute `value` changes nothing | The page can always change the value with it | A page changes what the user sees with attributes |
 | `<input hidden>` is checked and counts for Return. `<input type="hidden">` does neither | A control with `hidden` does neither | There is no `type="hidden"`, and nobody could see what is wrong |
 | A `<select>` starts with its first option. A script can read and change `options` | A `<Picker>` without a `selection` has no choice. There is no `options` | SwiftUI shows no choice then, and only the client knows the choices |
@@ -608,7 +608,7 @@ After `reset()`, the page hears `reset`, and can cancel it. Then the controls sh
 | A date can be empty. Outside of `min` and `max`, it is wrong | A `<DatePicker>` always has a date, and moves it to the nearest end of its range. To let the user leave a date out, the page sets `disabled` on it | SwiftUI shows no empty date, and none outside of the range |
 | A date never has a time zone. There are seconds, weeks, months, and times from evening to morning | A value with a time zone is converted (§6.2). There are only days, hours and minutes, and a range never goes over midnight | Servers often have dates in another zone. The pickers of SwiftUI have nothing else |
 | A color is only translucent with `alpha`, and is then always written as `color(srgb …)` | It can be, unless `supportsOpacity="false"`. An opaque one is always written as `#1a2b3c` | This is the default of SwiftUI, and servers know `#1a2b3c` best |
-| A file field has `accept`, `multiple` and a made-up path as its `value`. It shows the names of its files, and hears `cancel` | The types and the number are arguments of `fileImporter`. There is only `files`, the page shows the names itself, and the element hears `dismiss` | The file picker is a modifier, and `dismiss` is its event (§6.2) |
+| A file field has `accept`, `multiple` and a made-up path as its `value`. It shows the names of its files, and hears `cancel` | The types and the number are arguments of `fileImporter` and `photosPicker`. There is only `files`, the page shows the names itself, and the element hears `dismiss` | These dialogs are modifiers, and `dismiss` is their event (§6.2) |
 | A checkbox hears `click` before `input` | A `<Toggle>` only hears `input` and `change` | §6.2 |
 | `aria-disabled` only tells assistive technology something | It disables the control, exactly as `disabled` does | [Client-spec, Section 10.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#104-wai-aria-accessibility-focus-sync-scroll--live-geometry) |
 | Return gives `keydown`, and then `change` | With an on-screen keyboard and in a `<SecureField>`, `change` comes first | The app only learns of this key from the field, after its text |
@@ -947,7 +947,7 @@ Children without a `template` attribute belong to `content`. An element without 
 - **Declarative Animations & Motion:** `animation`, `transition`, `contentTransition`, `matchedGeometryEffect`, `symbolEffect`, `keyframeAnimator(keyframes: [...])`, `phaseAnimator(phases: [...])`, `scrollTransition(...)` (all honoring `accessibilityReduceMotion` and finite numeric bounds).
 - **Presentation & Environment:** `sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `navigationTransition(.automatic | .zoom(sourceID:in:) | .crossFade)`, `matchedTransitionSource(id:in:)`, `presentationPlacement`, `presentationBreakthroughEffect`, `sceneAccessory`, `documentLaunchTitle`, `documentLaunchSubtitle`, `environment(\.colorScheme | \.layoutDirection | \.isEnabled | \.locale, ...)`. A zoom starts at the source with the same ID and the same name after `in:`, also when the source is on another page of the same tab.
 - **Drag & Drop (OS 26 and 27):** `reorderable`, `reorderContainer(move:)`, `dragContainer`, `draggable(containerItemID:)`, `dragContainerSelection`, `dragConfiguration`, `dropConfiguration`, `dragPreviewsFormation`, `dropPreviewsFormation`, `onDragSessionUpdated`, `onDropSessionUpdated`.
-- **Input:** `onScrollVisibilityChange`, `pointerStyle` (macOS and visionOS), `onModifierKeysChanged` (macOS), `onMoveCommand` (macOS and tvOS), `pageCommand` and `onLongTouchGesture` (tvOS), `onCameraCaptureEvent` (iOS), `continuityDevicePicker` (tvOS), `touchBar(:slot)` (macOS), `searchSelection` (OS 26).
+- **Input:** `onScrollVisibilityChange`, `pointerStyle` (macOS and visionOS), `onModifierKeysChanged` (macOS), `onMoveCommand` (macOS and tvOS), `pageCommand` and `onLongTouchGesture` (tvOS), `onCameraCaptureEvent` (iOS), `continuityDevicePicker` (tvOS), `touchBar(:slot)` (macOS), `searchSelection` (OS 26), `fileImporter` (iOS, macOS and visionOS), `photosPicker` (not on tvOS).
 - **Accessibility Focus:** `accessibilityFocused`, `accessibilityDefaultFocus` (OS 26). They move the screen reader, and never the focus of the keyboard.
 - **3D (visionOS):** `padding3D`, `perspectiveRotationEffect(angle, axis:, anchor:, anchorZ:, perspective:)`, `transform3DEffect(AffineTransform3D(scale:, rotation:, translation:))`, `onGeometryChange3D`, and from visionOS 26 `aspectRatio3D`, `scaledToFit3D`, `scaledToFill3D`, `rotation3DLayout`, `spatialOverlay`, `breakthroughEffect`, `preferredWindowClippingMargins`, `manipulable`, `manipulationGesture`.
 - **Hands, Gaze & Surroundings (visionOS):** `handPointerBehavior(.inactive | .drawing | nil)`, `upperLimbVisibility`, `hoverEffectGroup()` or `hoverEffectGroup(id:, in:, behavior:)`, where `in` is the id of a `<NamespaceContext>`, `cameraAnchor(isActive:)`, `onImmersionChange`, `preferredSurroundingsEffect(.dark | .semiDark | .ultraDark | .dim(intensity:) | .colorMultiply(color) | nil)`, `volumeBaseplateVisibility`.
@@ -982,6 +982,8 @@ The modifiers for input send these events. The names after the arguments are the
 | `onImmersionChange(initial: true, action: immersed)` | `amount`: a number, or `null` |
 | `accessibilityFocused(attr(focus), equals: "error", technologies: .voiceOver)`, or `accessibilityFocused(attr(isFocused))` | When the user moves the screen reader, a `change` event with `attribute` and `value`. When it leaves the element, `value` is `null` or `false`. Items of a menu ignore this modifier |
 | `accessibilityDefaultFocus(attr(focus), "error")` | The same event. The screen reader starts at the element inside that has `accessibilityFocused` with this attribute and value |
+| `fileImporter(isPresented: attr(choosing), allowedContentTypes: [.pdf], allowsMultipleSelection: true, onCompletion: chosen)` | `files` and `success` (client-spec 8.2). In a form, the files are sent (§6.5) |
+| `photosPicker(isPresented: attr(choosing), selection: attr(photos), maxSelectionCount: 3, selectionBehavior: .ordered, matching: .images, preferredItemEncoding: .automatic)` | A `change` event with `attribute` and `value`, and also with `files` and `success`. `value` is the ID of the photo, or a list of IDs. If the page writes it into the attribute, these photos are selected when the user opens the dialog again. The user can choose several photos with `maxSelectionCount` or `selectionBehavior`, or if the attribute is a list, such as `photos="[]"`. In a form, the photos are sent (§6.5) |
 | `searchSelection(attr(picked))` | The attribute is `[start,end]`, counted in UTF-16 units from the start of the search text. A `change` event has `attribute` and `value` |
 
 ---
@@ -990,7 +992,7 @@ The modifiers for input send these events. The names after the arguments are the
 
 A page can use an element or a modifier exactly where SwiftUI has it: on the same platforms (`ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`), and from the same version of the system on. The client runs on iOS 18, macOS 15, tvOS 18, watchOS 11 and visionOS 2 or newer.
 
-1. **Everywhere else it is unknown.** The client does not register it, and `@supports` is false. For an unknown element, its children are drawn in its place. An unknown modifier is skipped. Both give a warning (Section 15.2).
+1. **Everywhere else it is unknown.** The client does not register it, and `@supports` is false. For an unknown element, its children are drawn in its place. An unknown modifier is skipped. Both give a warning (Section 15.2). For example, watchOS has `photosPicker`, but no `fileImporter`, and tvOS has neither.
 2. **Nothing stands in for it.** The client MUST NOT draw something that only looks similar, such as a material in place of Liquid Glass, or a sheet in place of a full-screen cover on macOS.
 3. **An argument that the platform does not have**, such as `tabViewStyle(.sidebarAdaptable)` on watchOS, is treated like a wrong argument: the modifier is skipped. An attribute that the platform does not have, such as `rich` on a `<TextEditor>` before OS 26, is ignored. Both give a warning. An attribute that the client has never heard of gives none, because a script or a server can have its own. Only where a dialect writes its attributes unlike all others, such as with a capital letter in WinUI 3, the client reports it with `FYRE-ATTR-001`.
 4. **Old names:** a client MAY leave out a name that SwiftUI has deprecated.
@@ -1196,4 +1198,5 @@ Exact alignment of `fyre-swiftui` against VML:
 | `environment(\.locale, ...)` | **Implemented** | `EnvironmentModifier` (`Locale(identifier:)`, `Locale(...)`, `.current`, `.autoupdatingCurrent`, string shorthand) |
 | External `<link rel="stylesheet" href="..."/>` & inline `<style>` (VSS) | **Implemented (Shared `crane-mock` + Bridge Contract)** | Shared Zig [`crane-mock`](https://github.com/fyre-project/crane-mock) (`LocalVMLMockHost`, `RenderCommit.styleTable`, `FyreDialectCapabilities`), SwiftUI §11 partitioning ([VSS](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)); live engine transport awaits Crane |
 | `<WebForm>` (§6.5) | **Not yet** | [fyre-swiftui #215](https://github.com/fyre-project/fyre-swiftui/issues/215) |
+| `photosPicker` (§13.2) | **Not yet** | A script can already open the photo library with `fyre.filePicker` |
 | Live `<script>`, Service Workers, Cache API, CDP/in-process bridge | **Awaiting Crane** | Supplied by the browser engine when integrated |
