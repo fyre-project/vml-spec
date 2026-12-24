@@ -635,7 +635,8 @@ After `reset()`, the page hears `reset`, and can cancel it. Then the controls sh
 Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `window.location`, `history.pushState`, the router of a framework) navigate through the browser engine's session history:
 
 - **Same-document / History transitions** (`pushState`, `replaceState`, `popstate`) coordinate natively with the client's navigation stack (`NavigationStack` / Jetpack Navigation).
-- **Interactive swipe-back / Back button** invokes `history.back()` in the engine; clients SHOULD snapshot outgoing views during interactive pop animations so transitions remain 60/120 fps without mutating the live DOM prematurely. A page that can ask first stays until it has been asked (§7.4).
+- **The back button and a swipe** go back in the history, as `history.back()` does. The page below is still there, so the user sees it at once, already during the swipe. A page that can ask first stays until it has been asked (§7.4).
+- **A page that another one covers** stays as it is, but nothing runs in it until the user comes back. Meanwhile, its `WebSocket`, `WebTransport` and `EventSource` are closed. When it comes back, it hears `close`, and its script connects again as after any lost connection. An `EventSource` does that by itself. A request that is still running goes on, such as an upload with `fetch`, and the page gets the answer when it comes back. After `pushState`, the page is the same, so nothing is closed. [Section 9.1 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#91-navigationcoordinator-history--covered-pages) says how long a page is kept.
 
 #### Links to Other Websites
 
@@ -664,7 +665,7 @@ Navigation commits MAY carry optional presentation hints (via HTTP header, link 
 ### 7.3 Deep Links, Multi-Window & State Restoration
 
 - **Deep Links / Universal Links:** Native clients validate incoming URLs (only the app's own sites, rejecting path traversal and dangerous schemes) before navigating the active tab.
-- **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback. The `target` of a form works in the same way (Section 6.5).
+- **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback. The `target` of a form works in the same way (Section 6.5). `window.close()` closes a window that was opened like this, and no other one, unless the app allows it.
 - **State Restoration:** Native clients MAY persist a bounded (≤ 64 KB) snapshot of active URL, title, and scroll offsets in platform scene storage (`@SceneStorage` / `NSUserActivity`) with strict schema-version validation on restore. Only an address of the app's own sites is restored.
 
 ### 7.4 Leaving a Page
@@ -681,7 +682,7 @@ form.addEventListener("submit", () => window.removeEventListener("beforeunload",
 
 The app then asks whether to leave the page, in the language of the user. The words come from the app, and a page cannot change them, as in a browser. If the user wants to stay, nothing happens.
 
-The app only asks if the page would be lost. The user can always come back to a page that another one covers, and finds it as it was. So unlike in a browser, a link asks nothing:
+The app only asks if the page would be lost. The user can always come back to a page that another one covers, and finds it as it was (§7.1). So unlike in a browser, a link asks nothing:
 
 | What happens | The app can ask |
 |---|---|
@@ -1265,7 +1266,7 @@ Exact alignment of `fyre-swiftui` against VML:
 | `environment(\.locale, ...)` | **Implemented** | `EnvironmentModifier` (`Locale(identifier:)`, `Locale(...)`, `.current`, `.autoupdatingCurrent`, string shorthand) |
 | External `<link rel="stylesheet" href="..."/>` & inline `<style>` (VSS) | **Implemented (Shared `crane-mock` + Bridge Contract)** | Shared Zig [`crane-mock`](https://github.com/fyre-project/crane-mock) (`LocalVMLMockHost`, `RenderCommit.styleTable`, `FyreDialectCapabilities`), SwiftUI §11 partitioning ([VSS](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)); live engine transport awaits Crane |
 | `<WebForm>` (§6.5) | **Not yet** | [fyre-swiftui #215](https://github.com/fyre-project/fyre-swiftui/issues/215) |
-| `photosPicker` (§13.2) | **Not yet** | A script can already open the photo library with `fyre.filePicker` |
+| `photosPicker` (§13.2) | **Implemented** | `PhotosPickerModifier` |
 | `beforeunload` (§7.4) | **Not yet** | [fyre-swiftui #224](https://github.com/fyre-project/fyre-swiftui/issues/224) |
 | Files from a server (§7.5) | **Not yet** | [fyre-swiftui #228](https://github.com/fyre-project/fyre-swiftui/issues/228) |
 | Live `<script>`, Service Workers, Cache API, CDP/in-process bridge | **Awaiting Crane** | Supplied by the browser engine when integrated |
