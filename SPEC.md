@@ -466,7 +466,7 @@ fyre.withAnimation(".bouncy", () => {           // Animates everything that the 
 
 `<WebForm>` comes from no toolkit, so it has the same name in every dialect, and so have the attributes in this section. Everything in it is a regular view of the dialect. The `<Form>` of SwiftUI is something else: it arranges rows and sends nothing.
 
-VML is a language of its own, but its forms work as the web knows them. Where this section says nothing else, [Section 4.10 of the HTML Standard](https://html.spec.whatwg.org/multipage/forms.html) counts: for what belongs to a form, what it sends, how it checks the values, and which events a page hears in which order.
+VML is a language of its own, but its forms work as the web knows them. Where this section says nothing else, [Section 4.10 of the HTML Standard](https://html.spec.whatwg.org/multipage/forms.html) counts: for what belongs to a form, what it sends, how it checks the values, and which events a page hears in which order. Browsers do not follow the standard everywhere. Where they do something else, a `<WebForm>` does what most of them do ([below](#where-browsers-do-not-follow-the-standard)).
 
 ```xml
 <WebForm action="/profile" method="post" enctype="multipart/form-data" style="toolbar(content: :actions)">
@@ -599,6 +599,14 @@ form.addEventListener("submit", async (event) => {
 After `reset()`, the page hears `reset`, and can cancel it. Then the controls show the values of their attributes again. No attribute changes.
 
 `click()` presses a button and switches a `<Toggle>`, as in HTML. The page hears `click`, and then `input` and `change` from the toggle. If a script cancels this `click`, the toggle goes back.
+
+#### Where Browsers Do Not Follow the Standard
+
+Pages count on what browsers do. So here, a `<WebForm>` works as in most of Chrome, Firefox and WebKit, and not as the standard says:
+
+- **`location.reload()` in `submit`:** The form still goes out. By the standard, the page would only load again, and the data would be lost. Firefox does that now and then.
+- **`history.back()` in `submit`,** if it only leads to another entry of the same page, for example to close a sheet: The page hears `popstate`, and the form still goes out. By the standard, only the step would happen. WebKit sends the form, but takes no step.
+- **`history.back()` in `submit`,** if it leads to another page: The step happens, and nothing is sent, as the standard says, too. Only WebKit sends the form here, and stays on the page until the answer comes.
 
 #### What Is Different From a Browser
 
