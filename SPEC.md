@@ -608,6 +608,13 @@ Pages count on what browsers do. So here, a `<WebForm>` works as in most of Chro
 - **`location.reload()` in `submit`:** The form still goes out. By the standard, the page would only load again, and the data would be lost. Firefox does that now and then.
 - **`history.back()` in `submit`,** if it only leads to another entry of the same page, for example to close a sheet: The page hears `popstate`, and the form still goes out. By the standard, only the step would happen. WebKit sends the form, but takes no step.
 - **`history.back()` in `submit`,** if it leads to another page: The step happens, and nothing is sent, as the standard says, too. Only WebKit sends the form here, and stays on the page until the answer comes.
+- **`method="post"` to the address of the page itself:** The answer is another page in the history, also if it only shows the same form with a hint about what is wrong. "Back" leads to the form as it was. By the standard, the answer would take the place of the page, but no browser does that.
+- **A form that the user sends before the page has loaded completely:** The page stays in the history. By the standard, and in Firefox, the answer takes its place.
+- **`autocomplete="off"`:** When the user comes back to a page that has waited, such a control still has its text. By the standard, and in WebKit, it starts anew.
+- **`method="dialog"`:** The page hears no `formdata`, because nothing is sent. By the standard, and in Firefox, it does. If a script sends the form without a button, `detail.returnValue` is an empty text. By the standard, there would be none, but no browser does that.
+- **`dirname=""`** sends the direction without a name. By the standard, and in Firefox, it sends nothing.
+- **`submit()` on a page in a `sandbox`** that allows no forms: Nothing is sent, but the page hears `formdata`. By the standard, and in Firefox, it does not.
+- **`mailto:` with `post`:** All signs in the text of the mail are encoded. By the standard, a mail app would lose everything after the first `&`, but no browser does that.
 
 #### What Is Different From a Browser
 
@@ -645,6 +652,8 @@ Pages count on what browsers do. So here, a `<WebForm>` works as in most of Chro
 | After `get`, the whole address is in the history, also with a password | The app keeps the address of a form with a password without its query | A password must not be saved |
 | An address can have a user name | Nothing is sent there | `https://bank.example@evil.example/` leads to `evil.example` |
 | `action` can be `javascript:` or `data:` | Nothing happens | No address of a page can be one (§2.3) |
+| With `mailto:` and `get`, a space in a value is a `+`, and many mail apps show it | It is a space in the mail, as the standard says | Nobody wants "Tea+and+cake" as a subject |
+| With `post`, Chrome and WebKit let the page hear `formdata` twice, and what a script changes the second time is lost | It comes once, as in Firefox | The second one only belongs to their event `navigate` |
 | `dirname` sends the direction that `dir` gives | The same, and without `dir` the direction of the app | This is what the user sees |
 | The browser remembers what the user types, and offers it again | The system offers names, addresses, passwords and codes | The app keeps nothing of it |
 | A click on a button takes the focus from the field. The field hears `change` and `blur`, and then the button hears `click` | The field hears `change` before the `click`, but no `blur` | The user is still in the field, and the keyboard stays open |
