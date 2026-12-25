@@ -638,6 +638,7 @@ After `reset()`, the page hears `reset`, and can cancel it. Then the controls sh
 | `action` can be `javascript:` or `data:` | Nothing happens | No address of a page can be one (§2.3) |
 | `dirname` sends the direction that `dir` gives | The same, and without `dir` the direction of the app | This is what the user sees |
 | The browser remembers what the user types, and offers it again | The system offers names, addresses, passwords and codes | The app keeps nothing of it |
+| A click on a button takes the focus from the field. The field hears `change` and `blur`, and then the button hears `click` | The field hears `change` before the `click`, but no `blur` | The user is still in the field, and the keyboard stays open |
 
 ---
 
@@ -1299,7 +1300,7 @@ Exact alignment of `fyre-swiftui` against VML:
 | `<Slider in="0...1">`, `<Gauge in="0...1">`, `<ScrollView axis="...">` | **Implemented** | `FyreNumberParsing.parseNumericRange`, `Slider`, `Gauge`, `ScrollView` |
 | `environment(\.locale, ...)` | **Implemented** | `EnvironmentModifier` (`Locale(identifier:)`, `Locale(...)`, `.current`, `.autoupdatingCurrent`, string shorthand) |
 | External `<link rel="stylesheet" href="..."/>` & inline `<style>` (VSS) | **Implemented (Shared `crane-mock` + Bridge Contract)** | Shared Zig [`crane-mock`](https://github.com/fyre-project/crane-mock) (`LocalVMLMockHost`, `RenderCommit.styleTable`, `FyreDialectCapabilities`), SwiftUI §11 partitioning ([VSS](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)); live engine transport awaits Crane |
-| `<WebForm>` (§6.5) | **Not yet** | [fyre-swiftui #215](https://github.com/fyre-project/fyre-swiftui/issues/215) |
+| `<WebForm>` (§6.5) | **Implemented** | `Group.swift`. The engine gathers, checks and sends the values |
 | `photosPicker` (§13.2) | **Implemented** | `PhotosPickerModifier` |
 | `beforeunload` (§7.4) | **Implemented** | `FyreLeaving`, `closeTab(_:promptUnload:)` |
 | Files from a server (§7.5) | **Implemented** | `FyreServerFile`, `FyreFilePresenter` |
