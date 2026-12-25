@@ -657,6 +657,8 @@ Pages count on what browsers do. So here, a `<WebForm>` works as in most of Chro
 
 Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `window.location`, `history.pushState`, the router of a framework) navigate through the browser engine's session history:
 
+- **The page hears a tap on a link** as a `click`, and a script can stop it with `preventDefault()`, as in a browser. The routers of the frameworks do that, and open the next page themselves with `pushState`. After a tap on a `<NavigationLink>`, it still comes with the animation of one, also if the router has to load something first or leads to another address, such as `/login`. `click()` of a script follows a link, too. A disabled link does nothing.
+- **A link without an address,** such as `<NavigationLink value="5">`, leads nowhere by itself. A script of the page hears the `click` and opens the next page.
 - **Same-document / History transitions** (`pushState`, `replaceState`, `popstate`) coordinate natively with the client's navigation stack (`NavigationStack` / Jetpack Navigation).
 - **A link to a place on the page,** such as `<NavigationLink destination="#prices">`, leads to the element with this `id`, as in a browser: the page scrolls until it is at the top, and a text field gets the focus. `#top` leads to the start of the page. `/article#prices` opens another page at this place. In a stylesheet, [`:target`](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#51-supported-selector-constructs) finds the element.
 - **The back button and a swipe** go back in the history, as `history.back()` does. The page below is still there, so the user sees it at once, already during the swipe. A page that can ask first stays until it has been asked (§7.4).
