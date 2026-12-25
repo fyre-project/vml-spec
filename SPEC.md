@@ -638,6 +638,7 @@ Pages count on what browsers do. So here, a `<WebForm>` works as in most of Chro
 | A color is only translucent with `alpha`, and is then always written as `color(srgb …)` | It can be, unless `supportsOpacity="false"`. An opaque one is always written as `#1a2b3c` | This is the default of SwiftUI, and servers know `#1a2b3c` best |
 | A color can have a `colorspace`, such as `display-p3` | There is only sRGB | Every server knows `#1a2b3c` |
 | A file field has `accept`, `multiple` and a made-up path as its `value`. It shows the names of its files, and hears `cancel` | The types and the number are arguments of `fileImporter` and `photosPicker`. There is only `files`, the page shows the names itself, and the element hears `dismiss` | These dialogs are modifiers, and `dismiss` is their event (§6.2) |
+| `drop` comes when the files are there | So does the event of `dropDestination` and `onDrop`. `onDropSessionUpdated` can tell earlier that something comes (§13.2). A form does not wait for the files, as in a browser | These are the modifiers of SwiftUI |
 | A checkbox hears `click` before `input` | When the user switches it, a `<Toggle>` only hears `input` and `change`. After `click()` in a script, it hears `click` first, too | §6.2 |
 | `aria-disabled` only tells assistive technology something | It disables the control, exactly as `disabled` does | [Client-spec, Section 10.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#104-wai-aria-accessibility-focus-sync-scroll--live-geometry) |
 | Return gives `keydown`, and then `change` | With an on-screen keyboard and in a `<SecureField>`, `change` comes first | The app only learns of this key from the field, after its text |
@@ -1095,7 +1096,7 @@ The client changes nothing in the page when the user drags something. It sends a
 |---|---|
 | `reorderContainer(move: moved)` | `ids` (what was moved), `before` (the item that they go in front of; left out at the end) and `collection` (where they go, if that `reorderable(collectionID:)` has a name) |
 | `onDragSessionUpdated(changed)` | `phase`, `ids`, `location` (`x`, `y`) and, at the end, `operation` |
-| `onDropSessionUpdated(changed)` | `phase`, `count`, `ids` (if they come from a `dragContainer` of this app), `location` and, at the end, `operation` |
+| `onDropSessionUpdated(changed)` | `phase`, `count`, `ids` (if they come from a `dragContainer` of this app), `location` and, at the end, `operation`. The phase `ended` says that the user has let go, not that the files are there. `dataTransferCompleted` does not say it either |
 | `manipulable(onChanged: changed)` | `phase`, `translation`, `scale` and `rotation` |
 
 An item is named by its `id` attribute. The last three send one event for each new phase, not for each movement.
@@ -1109,7 +1110,7 @@ The modifiers for input send these events. The names after the arguments are the
 | `onSubmit(action: entered)`, `onSubmit(of: .search, action: searched)` | Empty. The user has pressed Return in a text field of this view, or in the field of `searchable`. The name is always needed, because no style can send `submit` (§6.5) |
 | `onMoveCommand(perform: moveCommand)` | `direction`: `up`, `down`, `left` or `right` |
 | `onCopyCommand("Ada", perform: copied)`, `onCutCommand("Ada", perform: wasCut)` (macOS) | Empty. After Cut, the page removes the element itself |
-| `exportsItemProviders([.utf8PlainText], onExport: "Ada", onEdit: edited)`, `exportableToServices("Ada", onEdit: edited)` (macOS) | `files` and `text`: what a service has made of it (client-spec 8.2) |
+| `exportsItemProviders([.utf8PlainText], onExport: "Ada", onEdit: edited)`, `exportableToServices("Ada", onEdit: edited)` (macOS) | `files`, `text` and `success`: what a service has made of it (client-spec 8.2) |
 | `pageCommand(value: attr(page), in: 0...9, step: 1)` | A `change` event with `attribute` and `value` |
 | `onLongTouchGesture(minimumDuration:, perform: longTouch, onTouchingChanged: touching)` | `minimumDuration`; the second event has `isTouching` |
 | `onCameraCaptureEvent(action:)`, or `(primaryAction:, secondaryAction:)` | `phase`: `began`, `ended` or `cancelled` |
