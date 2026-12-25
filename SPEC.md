@@ -62,7 +62,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 11. **Forms:** `<WebForm>` sends the values of its controls, as a form in a browser does (§6.5).
 12. **Dates** without a time zone are meant in the time zone of the user, and a control gives them to the page like that (§6.2).
 13. **A page is shown** whatever its HTTP status is. The `error` template is for an error status without a page, and for an HTML page (§5.3).
-14. **Leaving a page:** A page can ask with `beforeunload` before the user leaves it. The app asks in its own words, and only if the page would be lost (§7.4).
+14. **Leaving a page:** A page can ask with `beforeunload` before the user leaves it. The app asks in its own words, and only if the page goes off the screen (§7.4).
 15. **Files:** If a server answers with a file, the user gets it, and the page stays (§7.5).
 
 ### From VML 1.0 to 2.1.0
@@ -657,24 +657,26 @@ Pages count on what browsers do. So here, a `<WebForm>` works as in most of Chro
 
 Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `window.location`, `history.pushState`, the router of a framework) navigate through the browser engine's session history:
 
+- **The next page comes in place,** without an animation, unless the developer asks for one. That goes for `pushState`, `location.href`, a form, a redirect, a place on the page and a deep link. An element that means a push in its toolkit, such as `<NavigationLink>`, brings the animation, the back button and the back gesture of the platform. So an app never feels like a browser by accident.
+- **What is on both pages stays on the screen,** such as the tabs, a sidebar with its position, the bar, and a text field with the keyboard. That goes for elements with the same tag and `id` at the same place, and for a text field with the same `name`. Such a field shows the value of the new page, and never what the user has typed on the last one. The page itself begins at its start. An element that has to begin anew, too, gets another `id`.
 - **The page hears a tap on a link** as a `click`, and a script can stop it with `preventDefault()`, as in a browser. The routers of the frameworks do that, and open the next page themselves with `pushState`. After a tap on a `<NavigationLink>`, it still comes with the animation of one, also if the router has to load something first or leads to another address, such as `/login`. `click()` of a script follows a link, too. A disabled link does nothing.
 - **A link without an address,** such as `<NavigationLink value="5">`, leads nowhere by itself. A script of the page hears the `click` and opens the next page.
 - **Same-document / History transitions** (`pushState`, `replaceState`, `popstate`) coordinate natively with the client's navigation stack (`NavigationStack` / Jetpack Navigation).
 - **A link to a place on the page,** such as `<NavigationLink destination="#prices">`, leads to the element with this `id`, as in a browser: the page scrolls until it is at the top, and a text field gets the focus. `#top` leads to the start of the page. `/article#prices` opens another page at this place. In a stylesheet, [`:target`](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#51-supported-selector-constructs) finds the element.
-- **The back button and a swipe** go back in the history, as `history.back()` does. The page below is still there, so the user sees it at once, already during the swipe. A page that can ask first stays until it has been asked (§7.4).
+- **The back button and a swipe** lead to the page below, over all entries that have come in place since. `history.back()` goes one entry, as in a browser. The page below is still there, so the user sees it at once, already during the swipe. A page that can ask first stays until it has been asked (§7.4).
 - **A page that another one covers** stays as it is, but nothing runs in it until the user comes back. Meanwhile, its `WebSocket`, `WebTransport` and `EventSource` are closed. When it comes back, it hears `close`, and its script connects again as after any lost connection. An `EventSource` does that by itself. A request that is still running goes on, such as an upload with `fetch`, and the page gets the answer when it comes back. After `pushState`, the page is the same, so nothing is closed. [Section 9.1 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#91-navigationcoordinator-history--covered-pages) says how long a page is kept.
 
 #### The Back Button
 
-The client keeps one back stack around all pages of a tab. A page does not have to contain one. From every page to every other page, there is the animation, the back button and the back gesture of the platform, as far as its toolkit has them.
+The client keeps one back stack around all pages of a tab. A page does not have to contain one. Each page that comes as a push gets the animation, the back button and the back gesture of the platform, as far as its toolkit has them. A page in place belongs to the same step as the one before it: the back button leaves both at once.
 
 - **The outermost stack:** If the outermost element of a page is the stack of the dialect, such as `<NavigationStack>`, it stands for the client's stack, and there is no second one. Its title and its `style` apply to this page only. It can also be inside of a `<WebForm>`, a `<Group>` or another element that shows nothing itself. The `style` of such an element applies to this page only, too. The client decides this when the stack comes. What a script later puts next to the stack, such as a message that the data is saved, stands above or below what the stack shows, under the bar, and the stack goes on as before. So nobody who is typing loses the keyboard. After a reload, the markup counts again, and a message that is in it stands above the bar. To have it at the same place every time, put it into the stack or into an overlay. The first page has a bar only if it contains a stack, as in a native app.
 - **Stacks further inside:** A page can have more of them, for example one in each `<Tab>` or in a column. Each one shows its own children.
-- **Where the next page appears:** If it has a stack at the same place, it appears in that stack, and everything around the stack stays on the screen. Two stacks are at the same place if they have the same `id`. If one of them has none, they are if the same tags and tab values are around them. Every other page covers everything, also the tabs. Nobody can use a covered page, and a screen reader does not find it.
+- **Where the next page appears:** If it has a stack at the same place, it appears in that stack, and everything around the stack stays on the screen. Two stacks are at the same place if they have the same `id`. If one of them has none, they are if the same tags and tab values are around them. Every other page takes the whole screen, also the place of the tabs. As a push, it covers them. Nobody can use a covered page, and a screen reader does not find it. In place, it takes them off the screen, and they are there again with all their stacks when the history leads back to them.
 - **Several stacks:** The one that the user has just used counts: the one with the link, otherwise the one in the selected tab, otherwise the first one. "Back" in a stack leads to the page that it showed before. The other stacks stay as they are.
 - **The selected tab** stays selected, unless the next page selects another one than the page before. This also counts for `replace` and `popToRoot` (§7.2).
-- **A page that comes back** through the history appears where it was. If that place is gone, it covers everything.
-- **On a sheet or a cover,** a stack is always one of its own. Its `style` applies to the whole stack, for example a transition. If the next page has a stack at the same place, it appears in the sheet, too. Otherwise the sheet closes.
+- **A page that comes back** through the history appears where it was. If that place is gone, it takes the whole screen.
+- **On a sheet or a cover,** a stack is always one of its own. Its `style` applies to the whole stack, for example a transition. A page in place stays in the sheet. As a push, it appears there if it has a stack at the same place. Otherwise the sheet closes.
 
 ```xml
 <TabView>
@@ -704,8 +706,9 @@ A link needs no attribute for this. A device without a browser, such as an Apple
 
 Navigation commits MAY carry optional presentation hints (via HTTP header, link attribute, or engine navigation event):
 
-- `push` (default stack push)
-- `replace` (replace top history entry without pushing)
+- none (default): in place, as a new entry of the history, without an animation (§7.1)
+- `push` (a page of its own on the stack, with the animation of the platform). A `<NavigationLink>` has this one by itself
+- `replace` (in place, and the entry before goes from the history)
 - `popToRoot` (unwind navigation stack to root)
 - `sheet` / `fullScreenCover` (present destination modally while syncing dismissal back to history)
 
@@ -729,19 +732,20 @@ form.addEventListener("submit", () => window.removeEventListener("beforeunload",
 
 The app then asks whether to leave the page, in the language of the user. The words come from the app, and a page cannot change them, as in a browser. If the user wants to stay, nothing happens.
 
-The app only asks if the page would be lost. The user can always come back to a page that another one covers, and finds it as it was (§7.1). So unlike in a browser, a link asks nothing:
+The app only asks if the page goes off the screen. A page that another one covers is still there below, as it was (§7.1). So unlike in a browser, a `<NavigationLink>` asks nothing:
 
 | What happens | The app can ask |
 |---|---|
 | The user goes back, by one page or by several, or closes a sheet or a cover that a link has opened. A script calls `history.back()` | Yes |
-| Another page takes the place of this one: after `location.replace()`, after a link or a form to the address of the page itself, or with the hints `replace` and `popToRoot` (§7.2) | Yes |
+| Another page comes in place of this one (§7.1): after a link or a form, after `location.href` or `location.replace()`, after a deep link, or with the hints `replace` and `popToRoot` (§7.2) | Yes |
 | The user or a script loads the page again | Yes |
 | The window closes, or the user quits the app | Yes, also for covered pages |
-| A link, a form or a script opens another page of the app, which covers this one | No |
+| Another page covers this one: after a `<NavigationLink>`, or with the hints `push`, `sheet` and `fullScreenCover` | No |
 | The user chooses another tab | No |
-| The page stays: a link opens the browser, the server answers with a file (§7.5), or the navigation fails | No |
+| The page stays: a script calls `pushState`, a link leads to a place on the page, or opens the browser | No |
 
-- **What the page hears:** As in a browser, `beforeunload` comes each time before another page takes the screen, and before the window closes, also when nobody is asked. But after a link or a form, it only comes when the other page is there. A browser sends it before the request, so there a page also hears it before a download. Here, it only comes so early if a form with `post` goes to the address of the page itself, or out of a page that still loads, because the user cannot take the data back later.
+- **What the page hears:** As in a browser, `beforeunload` comes each time before another page takes the screen, before anything is sent to the server, and before the window closes, also when nobody is asked. So a page also hears it before the server answers with a file (§7.5), and then stays. After a yes, nobody is asked again when the answer comes.
+- **The way back:** After a yes, the page is still in the history. When the user comes back to it, everything is there that they have typed.
 - **Not without the user:** The app only asks if the user has done something on this page, such as a tap or a key. It asks once, for all pages that would be lost. If the page does not answer within one second, the app goes on. So no page can hold the user.
 - **Listen only while there is something to lose,** as in the example. While a page listens, the app has to ask it before anything moves. So on the way back, the page no longer follows the finger, and a sheet springs back. Where only the system can ask, as when a window closes on an iPad, it does so whenever the page listens.
 - **A sheet that a modifier has opened is no page.** Nobody asks when the user closes it. In SwiftUI, the page holds it with `interactiveDismissDisabled(attr(isChanged, false))`, and has a button that closes it.
@@ -771,7 +775,7 @@ The first row that fits counts:
 | Everything else, such as a PDF, a picture, a ZIP, a text or JSON, also with an unknown type | The user gets the file |
 
 - **What the user sees:** A browser shows a PDF, a picture or a text in its window. An app has no window for that. So the file opens in the preview of the system. On an iPhone, an iPad and a Vision Pro, the user can save or share it from there. On a Mac, a file with `attachment` opens the dialog in which the user chooses a place instead. If a file takes longer, the user sees how much of it is there, and can cancel. An Apple TV and an Apple Watch have no place for files, and only say so. An app can also show files in its own way.
-- **What the page hears:** When the file comes, nothing, not even `beforeunload`. The page does not learn whether the user has saved the file. The link does not change while the file loads.
+- **What the page hears:** When the file comes, nothing. It has only heard `beforeunload` before the request, as before every other page (§7.4). The page does not learn whether the user has saved the file. The link does not change while the file loads.
 - **Only after a tap:** A script can start a file, too, for example with `location.href = "/export.csv"`, but only right after a tap, and one for each tap.
 - **The name** stands in the header, as in `Content-Disposition: attachment; filename="invoice-42.pdf"`. Without it, the last part of the address counts. The app leaves out what could deceive the user.
 - **Other websites:** If a link or a redirect leads to another website, the browser opens it, also if there is a file (§7.1). To keep the user in the app, the server sends the file itself.
