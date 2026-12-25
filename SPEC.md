@@ -1291,6 +1291,6 @@ Exact alignment of `fyre-swiftui` against VML:
 | External `<link rel="stylesheet" href="..."/>` & inline `<style>` (VSS) | **Implemented (Shared `crane-mock` + Bridge Contract)** | Shared Zig [`crane-mock`](https://github.com/fyre-project/crane-mock) (`LocalVMLMockHost`, `RenderCommit.styleTable`, `FyreDialectCapabilities`), SwiftUI §11 partitioning ([VSS](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)); live engine transport awaits Crane |
 | `<WebForm>` (§6.5) | **Not yet** | [fyre-swiftui #215](https://github.com/fyre-project/fyre-swiftui/issues/215) |
 | `photosPicker` (§13.2) | **Implemented** | `PhotosPickerModifier` |
-| `beforeunload` (§7.4) | **Not yet** | [fyre-swiftui #224](https://github.com/fyre-project/fyre-swiftui/issues/224) |
-| Files from a server (§7.5) | **Not yet** | [fyre-swiftui #228](https://github.com/fyre-project/fyre-swiftui/issues/228) |
+| `beforeunload` (§7.4) | **Implemented** | `FyreLeaving`, `closeTab(_:promptUnload:)` |
+| Files from a server (§7.5) | **Implemented** | `FyreServerFile`, `FyreFilePresenter` |
 | Live `<script>`, Service Workers, Cache API, CDP/in-process bridge | **Awaiting Crane** | Supplied by the browser engine when integrated |
