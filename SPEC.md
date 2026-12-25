@@ -709,6 +709,8 @@ An app shows only its own sites: the site of the first address that it opens, an
 | `window.location`, a redirect | Stays in the app | Opens in the browser, but only right after a tap |
 | `window.open` | Opens a new window of the app, but only right after a tap | Opens in the browser, but only right after a tap |
 
+One tap is only good for one of them. After `window.open`, a page needs another tap to open the browser, a second window, a file (§7.5), a picker for files or the share sheet (§6.4).
+
 A link needs no attribute for this. A device without a browser, such as an Apple TV, shows the address instead.
 
 ### 7.2 Presentation Hints
