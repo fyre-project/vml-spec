@@ -536,6 +536,7 @@ They mean the same as in HTML, and have the same defaults. Only the `type` of a 
 - **Every other `<Button>`** only sends `click`, in a form as everywhere else. In HTML, a button without a `type` would send the form.
 - **Return** in a text field with one line works like a tap on the first submit button that belongs to the form, in the order of the document. Without one, it only sends the form if no other text field with one line belongs to it. On an Apple TV, "Done" on the keyboard is how the user leaves a field. So there, it does nothing if the form has a submit button.
 - **`disabled`** on any element disables all controls and buttons in it, as a `<fieldset>` does in HTML. They send nothing, and no value of them is checked.
+- **`readonly`** also turns the check of a `<Toggle>`, a `<Slider>`, a `<Stepper>`, a `<ColorPicker>` and an element for files off, as for every `<input>` in HTML. The user can still change them. It means nothing for a `<Picker>`, a `<List>`, a `<Table>`, a `<MultiDatePicker>` and a button.
 - **`hidden`** on a control sends a value that the user does not see: `<TextField name="step" value="2" hidden="true"/>`. As with `type="hidden"` in HTML, such a control is never checked, does not count for Return, and can have the name `_charset_`. In all else it stays what it is. So a text with several lines needs a `<TextEditor>`, or a `<TextField axis="vertical">`, which tvOS and watchOS have, too. If only an element around the control has `hidden`, the control is like any other.
 - **No style can send a form or change what it sends.** `disabled(true)` in a style only changes how a control looks and feels, and its value is still sent. Only `fileImporter` and `photosPicker` count, and only in the `style` attribute of an element, not in a stylesheet.
 
@@ -548,12 +549,12 @@ A form sends what the user sees. A control without a `name` sends nothing.
 | `<TextField>`, `<SecureField>`, `<TextEditor>` | The text. A field with one line has no line breaks in it. `email` and `url` lose the spaces around them. `number` is written like `1234.5`, whatever the number format of the user is. With a `format`, the text is the value and not its look: `0.25` for 25 %, and a date as in a `<DatePicker>` | No text, or no number where `number` wants one |
 | `<Toggle>` | Its `value`, or `on` if it has none. Nothing if it is off | Off |
 | `<Picker>` | The `tag` of the choice, or its text (§10.2). Nothing without a choice | No choice, or one with `tag=""`, such as "Please choose" |
-| `<List>`, `<Table>` with a `selection` | The `tag` or the `id` of each selected row, in the order of the rows | No row is selected |
+| `<List>`, `<Table>` with a `selection` | The `tag` or the `id` of each selected row, in the order of the rows | No row is selected, or only one with `tag=""` |
 | `<Slider>`, `<Stepper>` | The number, like `0.5`. Without a value, the lowest one, or `0` | Never |
 | `<DatePicker>` | `2026-12-24`, `18:30` or `2026-12-24T18:30`, as its `displayedComponents` say, in the time zone of the user | Never. Without a value, it has the moment when it came into the page |
 | `<MultiDatePicker>` | Each day, like `2026-12-24`, the earliest first | No day is selected |
 | `<ColorPicker>` | `#1a2b3c`, or `color(srgb 1 0.501961 0 / 0.4)` if the color is translucent. Black without a value | Never |
-| An element with `fileImporter` or `photosPicker` | Each file that the user has chosen, or one empty file. Only `enctype="multipart/form-data"` sends what is in a file, and the others send its name | No file is chosen |
+| `<PhotosPicker>`, or an element with `fileImporter` or `photosPicker` | Each file that the user has chosen, or one empty file. Only `enctype="multipart/form-data"` sends what is in a file, and the others send its name | No file is chosen |
 | The submit button that was pressed | Its `value`, if it has a `name` | |
 
 - **Files** come from the regular dialogs of the dialect: in SwiftUI from `fileImporter`, and photos from `photosPicker` (§13.2). If an element has one of the two in its `style` attribute, and a `name`, the files belong to its form. The types, and whether there can be several, are arguments of the modifier. The element hears `input` and `change`, and with `fileImporter` also the event of `onCompletion`. A script finds the files in its property `files`, and the page shows their names itself. The modifier belongs on an element that sends nothing by itself, such as a `<Button>` without `type`. A control or a submit button with it still sends only its own value, and no files. watchOS has `photosPicker`, but no `fileImporter`, and tvOS has neither (§14).
@@ -566,7 +567,8 @@ A form sends what the user sees. A control without a `name` sends nothing.
 - **A file,** such as an export: The user gets it, and the page with the form stays (§7.5).
 - **Another website:** The table in §7.1 says what happens.
 - **After `method="post"`,** the app never sends the data a second time without asking the user: not for a reload or a `retry`, not when the user goes back, and not when the network returns. A server that answers with a redirect (`303 See Other`) spares the user this question. When the system restores a window, the address is opened without the data.
-- **`target="_blank"`** opens the answer in a new window, as `window.open` does (§7.3). This only works with `get`, and only if no password is sent with it. Otherwise, the answer comes in the same window.
+- **`target="_blank"`** opens the answer in a new window, as `window.open` does (§7.3). With a name, such as `target="print"`, all answers come into the same window. This only works with `get`, and only if no password is sent with it. Otherwise, the answer comes in the same window.
+- **`Content-Security-Policy`:** With `form-action` in this header, a server says where the forms of its page can go, as in a browser. So a button that somebody has smuggled into the page cannot send a password elsewhere.
 - **`method="dialog"`** sends nothing to a server. It closes the sheet, cover, popover, inspector, alert or confirmation dialog around the form. The page hears `submit` from the form, and then `dismiss`, as if the user had closed it, with the `value` of the submit button in `detail.returnValue`.
 
 A password belongs in a form with `post`. With `get` it becomes a part of the address, as in a browser. The app keeps such an address without its query, so that the password is not in the history, in a log or on another device.
@@ -596,6 +598,8 @@ form.addEventListener("submit", async (event) => {
 
 After `reset()`, the page hears `reset`, and can cancel it. Then the controls show the values of their attributes again. No attribute changes.
 
+`click()` presses a button and switches a `<Toggle>`, as in HTML. The page hears `click`, and then `input` and `change` from the toggle. If a script cancels this `click`, the toggle goes back.
+
 #### What Is Different From a Browser
 
 | In a browser | In VML | Why |
@@ -610,14 +614,19 @@ After `reset()`, the page hears `reset`, and can cancel it. Then the controls sh
 | Once the user has typed something, a new attribute `value` changes nothing | The page can always change the value with it | A page changes what the user sees with attributes |
 | `<input hidden>` is checked and counts for Return. `<input type="hidden">` does neither | A control with `hidden` does neither | There is no `type="hidden"`, and nobody could see what is wrong |
 | A `<select>` starts with its first option. A script can read and change `options` | A `<Picker>` without a `selection` has no choice. There is no `options`. On an Apple TV, a `<Picker>` without a style has segments, and SwiftUI chooses the first one as soon as they have the focus. With `pickerStyle(.menu)`, it waits for the user. | SwiftUI shows no choice then, and only the client knows the choices |
+| In an open list, a choice with the value `""` is one like any other | A row with `tag=""` means that nothing is selected, as in a `<Picker>` | `selection=""` is how a page says that no row is selected |
 | `type="range"` goes from 0 to 100, starts in the middle, and moves to the next `step` | A `<Slider>` goes from 0 to 1 and starts at its lowest value. A value between two steps stays | This is what SwiftUI shows |
 | A date can be empty. Outside of `min` and `max`, it is wrong | A `<DatePicker>` always has a date, and moves it to the nearest end of its range. To let the user leave a date out, the page sets `disabled` on it | SwiftUI shows no empty date, and none outside of the range |
 | A date never has a time zone. There are seconds, weeks, months, and times from evening to morning | A value with a time zone is converted (§6.2). There are only days, hours and minutes, and a range never goes over midnight | Servers often have dates in another zone. The pickers of SwiftUI have nothing else |
+| A date and a time can have a `step`, such as a quarter of an hour | A `<DatePicker>` has none | The picker of SwiftUI has none |
 | A color is only translucent with `alpha`, and is then always written as `color(srgb …)` | It can be, unless `supportsOpacity="false"`. An opaque one is always written as `#1a2b3c` | This is the default of SwiftUI, and servers know `#1a2b3c` best |
+| A color can have a `colorspace`, such as `display-p3` | There is only sRGB | Every server knows `#1a2b3c` |
 | A file field has `accept`, `multiple` and a made-up path as its `value`. It shows the names of its files, and hears `cancel` | The types and the number are arguments of `fileImporter` and `photosPicker`. There is only `files`, the page shows the names itself, and the element hears `dismiss` | These dialogs are modifiers, and `dismiss` is their event (§6.2) |
-| A checkbox hears `click` before `input` | A `<Toggle>` only hears `input` and `change` | §6.2 |
+| A checkbox hears `click` before `input` | When the user switches it, a `<Toggle>` only hears `input` and `change`. After `click()` in a script, it hears `click` first, too | §6.2 |
 | `aria-disabled` only tells assistive technology something | It disables the control, exactly as `disabled` does | [Client-spec, Section 10.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#104-wai-aria-accessibility-focus-sync-scroll--live-geometry) |
 | Return gives `keydown`, and then `change` | With an on-screen keyboard and in a `<SecureField>`, `change` comes first | The app only learns of this key from the field, after its text |
+| `beforeinput` comes before a letter is in the field, and a script can stop it | The page only hears `input`, when the letter is already there. It can correct the text then | The field of the toolkit takes the letter by itself, and then says what is in it |
+| With `wrap="hard"` and `cols`, a `<textarea>` adds line breaks where its text wraps | A `<TextEditor>` never does | The width of the window decides where the text wraps |
 | A script can select text in a password field | Not in a `<SecureField>` | SwiftUI has no way to do it |
 | `<form method="dialog">` closes a `<dialog>`, which hears `close` and has `returnValue` | It closes what is around the form. The element with the modifier hears `dismiss`, with `detail.returnValue`. An alert is already closed by then, so it has none | These are the dialogs of VML (§6.2) |
 | Every page is shown, wherever it comes from | Only pages of the app's own sites | §7.1 |
@@ -625,6 +634,7 @@ After `reset()`, the page hears `reset`, and can cancel it. Then the controls sh
 | `post` can go to `http:` | Nothing is sent, unless the page itself comes from `http:` on the same computer, as during development | Everybody on the way could read the data |
 | A window that is opened again after a restart can send a `post` again, if the user agrees | It opens the address without the data | The app never saves the data |
 | After `get`, the whole address is in the history, also with a password | The app keeps the address of a form with a password without its query | A password must not be saved |
+| An address can have a user name | Nothing is sent there | `https://bank.example@evil.example/` leads to `evil.example` |
 | `action` can be `javascript:` or `data:` | Nothing happens | No address of a page can be one (§2.3) |
 | `dirname` sends the direction that `dir` gives | The same, and without `dir` the direction of the app | This is what the user sees |
 | The browser remembers what the user types, and offers it again | The system offers names, addresses, passwords and codes | The app keeps nothing of it |
@@ -689,7 +699,7 @@ Navigation commits MAY carry optional presentation hints (via HTTP header, link 
 ### 7.3 Deep Links, Multi-Window & State Restoration
 
 - **Deep Links / Universal Links:** Native clients validate incoming URLs (only the app's own sites, rejecting path traversal and dangerous schemes) before navigating the active tab.
-- **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback. The `target` of a form works in the same way (Section 6.5). `window.close()` closes a window that was opened like this, and no other one, unless the app allows it.
+- **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback. The `target` of a form works in the same way (Section 6.5). A name such as `print` means one window: the first address opens it, and all later ones with this name come into it and bring it to the front, as long as it is open. `_blank` is a new window each time. `window.close()` closes a window that was opened like this, and no other one, unless the app allows it.
 - **State Restoration:** Native clients MAY persist a bounded (≤ 64 KB) snapshot of active URL, title, and scroll offsets in platform scene storage (`@SceneStorage` / `NSUserActivity`) with strict schema-version validation on restore. Only an address of the app's own sites is restored.
 
 ### 7.4 Leaving a Page
@@ -718,7 +728,7 @@ The app only asks if the page would be lost. The user can always come back to a 
 | The user chooses another tab | No |
 | The page stays: a link opens the browser, the server answers with a file (§7.5), or the navigation fails | No |
 
-- **What the page hears:** As in a browser, `beforeunload` comes each time before another page takes the screen, and before the window closes, also when nobody is asked. But after a link or a form, it only comes when the other page is there. A browser sends it before the request, so there a page also hears it before a download. Here, it only comes so early if a form with `post` goes to the address of the page itself, because the user cannot take the data back later.
+- **What the page hears:** As in a browser, `beforeunload` comes each time before another page takes the screen, and before the window closes, also when nobody is asked. But after a link or a form, it only comes when the other page is there. A browser sends it before the request, so there a page also hears it before a download. Here, it only comes so early if a form with `post` goes to the address of the page itself, or out of a page that still loads, because the user cannot take the data back later.
 - **Not without the user:** The app only asks if the user has done something on this page, such as a tap or a key. It asks once, for all pages that would be lost. If the page does not answer within one second, the app goes on. So no page can hold the user.
 - **Listen only while there is something to lose,** as in the example. While a page listens, the app has to ask it before anything moves. So on the way back, the page no longer follows the finger, and a sheet springs back. Where only the system can ask, as when a window closes on an iPad, it does so whenever the page listens.
 - **A sheet that a modifier has opened is no page.** Nobody asks when the user closes it. In SwiftUI, the page holds it with `interactiveDismissDisabled(attr(isChanged, false))`, and has a button that closes it.
