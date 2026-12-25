@@ -205,6 +205,8 @@ A conforming VML client:
 </vml>
 ```
 
+**Several Elements at the Top:** Several elements at the top of `<body>` stand one below the other, in SwiftUI as in a `VStack`, in Jetpack as in a `Column`, wherever the page opens. The `style` of `<body>` applies to all of them together. What shows nothing, such as `<style>`, `<script>`, `<template>` and everything with `hidden`, does not count.
+
 ### 3.2 Element & Attribute Naming
 
 - **Namespace:** Elements created in a VML document belong to the VML XML namespace `https://fyre.dev/vml` (`document.createElementNS("https://fyre.dev/vml", tagName)`).
@@ -497,6 +499,7 @@ const photo = document.querySelector("#photo");
 photo.addEventListener("click", () => photo.setAttribute("choosing", "true"));
 photo.addEventListener("dismiss", () => photo.setAttribute("choosing", "false"));
 photo.addEventListener("change", () => { photo.textContent = photo.files[0]?.name ?? "Choose a Photo"; });
+photo.form.addEventListener("reset", () => { photo.removeAttribute("chosen"); photo.textContent = "Choose a Photo"; });
 ```
 
 "Save" sends this to `/profile`, as `multipart/form-data`:
@@ -642,7 +645,7 @@ Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `win
 
 The client keeps one back stack around all pages of a tab. A page does not have to contain one. From every page to every other page, there is the animation, the back button and the back gesture of the platform, as far as its toolkit has them.
 
-- **The outermost stack:** If the outermost element of a page is the stack of the dialect, such as `<NavigationStack>`, it stands for the client's stack, and there is no second one. Its title and its `style` apply to this page only. The first page has a bar only if it contains a stack, as in a native app.
+- **The outermost stack:** If the outermost element of a page is the stack of the dialect, such as `<NavigationStack>`, it stands for the client's stack, and there is no second one. Its title and its `style` apply to this page only. The client decides this when the stack comes. What a script later puts next to the stack, such as a message that the data is saved, stands above or below what the stack shows, under the bar, and the stack goes on as before. So nobody who is typing loses the keyboard. After a reload, the markup counts again, and a message that is in it stands above the bar. To have it at the same place every time, put it into the stack or into an overlay. The first page has a bar only if it contains a stack, as in a native app.
 - **Stacks further inside:** A page can have more of them, for example one in each `<Tab>` or in a column. Each one shows its own children.
 - **Where the next page appears:** If it has a stack at the same place, it appears in that stack, and everything around the stack stays on the screen. Two stacks are at the same place if they have the same `id`. If one of them has none, they are if the same tags and tab values are around them. Every other page covers everything, also the tabs. Nobody can use a covered page, and a screen reader does not find it.
 - **Several stacks:** The one that the user has just used counts: the one with the link, otherwise the one in the selected tab, otherwise the first one. "Back" in a stack leads to the page that it showed before. The other stacks stay as they are.
