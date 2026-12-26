@@ -818,6 +818,7 @@ VML elements support standard WAI-ARIA attributes across all dialects:
 ### 8.2 Focus Management
 
 - Programmatic DOM focus (`element.focus()`, `element.blur()`) and `autofocus` synchronize with native focus (`@FocusState` + `@AccessibilityFocusState` on SwiftUI) via downward `RenderOp.SetFocus` and upward `InputEvent.Focus`.
+- **`autofocus`** works as in browsers: as soon as a page is there, the first element with this attribute that can have the focus gets it, and the page scrolls until it is in sight. It can also be one that a script adds later. That only happens once on each page, and not if something else has the focus already, or if the address names a place on the page, such as `/orders#today`. After "back", a page that has waited is as the user has left it. One that is built again is a new page.
 - Clients MUST guard synchronous focus transfer between two inputs so an outgoing blur never clobbers an incoming focus target.
 
 ### 8.3 Renderer Geometry Backchannel
