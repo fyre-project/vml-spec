@@ -8,7 +8,7 @@
 
 # View Markup Language (VML) Specification
 
-Authoritative specification for **View Markup Language (VML)** — a case-sensitive, SGML-based markup language for describing **live native user interface hierarchies** driven by standard web engines (such as [Crane](https://github.com/crana-casa/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a strictly unidirectional data flow (one-way downward DOM commits and `attr()` reads; upward DOM events only).
+Authoritative specification for **View Markup Language (VML)** — a case-sensitive, SGML-based markup language for describing **live native user interface hierarchies** driven by standard web engines (such as [Crane](https://github.com/crane-casa/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a strictly unidirectional data flow (one-way downward DOM commits and `attr()` reads; upward DOM events only).
 
 - **Read the full specification:** [SPEC.md](./SPEC.md)
 - **Companion stylesheet specification:** [View Style Sheets (VSS)](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)
