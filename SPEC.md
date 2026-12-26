@@ -424,13 +424,24 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 | Buttons & Activation (`<Button>`) | `disabled`, `role` | `click`. With `type="submit"` or `type="reset"`, it then sends or resets its form (§6.5) |
 | Menu with a Primary Action (`<Menu primaryAction="">`) | `primaryAction`, `disabled` | `click` for a tap or a click. Holding it, or on a Mac its arrow, opens the menu. Without `primaryAction`, a tap opens the menu, as in SwiftUI |
 | Presentations (`sheet`, `fullScreenCover`, `popover`, `inspector`, `alert`, `confirmationDialog`, `fileImporter`, `photosPicker`, `searchable`, `continuityDevicePicker`) | The attribute that `attr()` names, such as `showSheet` | `dismiss` on the element with the modifier, when the user or a form with `method="dialog"` (§6.5) closes it. `onDismiss:` of a sheet or a cover, and `onCancellation:` of a file dialog, name one more event (§13.2) |
-| Pull-to-Refresh (`refreshable()`) | — | `refresh` (settles cleanly on next render commit) |
+| Pull-to-Refresh (`refreshable()`) | — | `refresh`. With `event.waitUntil()`, a script says how long it needs (see below) |
 
 [Section 4.2 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#42-normative-wire-enumerations--payloads-fyre_wire_v2) says which message each user action sends.
 
 **Passwords:** What a user types into a `<SecureField>` never becomes its `value` attribute, as in a browser. A script reads it from the property `value`. No style, no diagnostic and no developer tool shows it.
 
 **While the user types,** answers of the page can be late. An answer to an older edit never replaces newer text. An answer to the newest edit does, so a page can correct what was typed. What the page sets by itself, such as `value=""` to clear a field, always counts. [Section 4.4 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#44-atomic-commits-incremental-reconciliation-stack-safety-memory-pressure--application-lifecycle) says how. Text selection offsets are measured in UTF-16 code units, as in JavaScript.
+
+**Pull to refresh:** The event of `refresh` has the method `waitUntil(promise)`. With it, the spinner stays until the page has the new data:
+
+```js
+mails.addEventListener("refresh", (event) => event.waitUntil(loadMails()));
+```
+
+- The spinner goes when the promise has ended, whether it has worked or not. A script can call `waitUntil()` several times, and also later, as long as one of these promises still runs. Then the last one counts.
+- When the event is over and none of its promises runs any more, the method throws an `InvalidStateError`.
+- If no script calls it, the spinner goes with the next change in the element that the user has pulled down, and after 1.5 seconds at the latest. So a page that has to wait for a server should always call it.
+- This is an addition to the web. There, only the events of a service worker have this method ([`ExtendableEvent`](https://w3c.github.io/ServiceWorker/#extendableevent-interface)). The rules are the same.
 
 ### 6.3 Strictly Unidirectional Presentation & Control Events (No Two-Way Binding)
 
