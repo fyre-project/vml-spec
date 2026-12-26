@@ -667,7 +667,7 @@ Pages count on what browsers do. So here, a `<WebForm>` works as in most of Chro
 
 Links and navigation triggers (`<NavigationLink destination="/orders/42">`, `window.location`, `history.pushState`, the router of a framework) navigate through the browser engine's session history:
 
-- **The next page comes in place,** without an animation, unless the developer asks for one. That goes for `pushState`, `location.href`, a form, a redirect, a place on the page and a deep link. An element that means a push in its toolkit, such as `<NavigationLink>`, brings the animation, the back button and the back gesture of the platform. So an app never feels like a browser by accident.
+- **The next page comes in place,** without an animation, unless the developer asks for one. That goes for `pushState`, `location.href`, a form, a redirect, a place on the page and a deep link. An element that means a push in its toolkit, such as `<NavigationLink>`, brings the animation, the back button and the back gesture of the platform. A script asks for them with `document.startViewTransition()` (§7.2). So an app never feels like a browser by accident.
 - **What is on both pages stays on the screen,** such as the tabs, a sidebar with its position, the bar, and a text field with the keyboard. That goes for elements with the same tag and `id` at the same place, and for a text field with the same `name`. Such a field shows the value of the new page, and never what the user has typed on the last one. The page itself begins at its start. An element that has to begin anew, too, gets another `id`.
 - **The page hears a tap on a link** as a `click`, and a script can stop it with `preventDefault()`, as in a browser. The routers of the frameworks do that, and open the next page themselves with `pushState`. After a tap on a `<NavigationLink>`, it still comes with the animation of one, also if the router has to load something first or leads to another address, such as `/login`. `click()` of a script follows a link, too. A disabled link does nothing.
 - **A link without an address,** such as `<NavigationLink value="5">`, leads nowhere by itself. A script of the page hears the `click` and opens the next page. A dialect has no form of its toolkit that needs a type of the app, such as `navigationDestination(for:)` of SwiftUI. A view of the page itself opens with `navigationDestination(isPresented:)`.
@@ -717,13 +717,31 @@ A link needs no attribute for this. A device without a browser, such as an Apple
 
 ### 7.2 Presentation Hints
 
-Navigation commits MAY carry optional presentation hints (via HTTP header, link attribute, or engine navigation event):
+The developer says how the next page opens, as in a native app. Nobody guesses it:
 
 - none (default): in place, as a new entry of the history, without an animation (§7.1)
 - `push` (a page of its own on the stack, with the animation of the platform). A `<NavigationLink>` has this one by itself
-- `replace` (in place, and the entry before goes from the history)
-- `popToRoot` (unwind navigation stack to root)
 - `sheet` / `fullScreenCover` (present destination modally while syncing dismissal back to history)
+- `popToRoot` (the user is at the start again: all other pages go, and there is no way back to them)
+- `replace` (in place, and the entry before goes from the history). `location.replace()` and `history.replaceState()` do this
+
+A script says it with the types of a view transition, a function of the web ([CSS View Transitions, Level 2](https://drafts.csswg.org/css-view-transitions-2/)):
+
+```js
+// "New order" opens another screen
+document.startViewTransition({
+  types: ["push"],
+  update: () => router.push("/orders/new")
+});
+
+// "Next" shows another order on this one
+router.push("/orders/43");
+```
+
+- **The names** are `push`, `sheet`, `fullScreenCover` and `popToRoot`, with exactly these letters. If there are several of them, the first one counts. All other types belong to the page, for example to its stylesheet in a browser. Without one of the four, the next page comes in place.
+- **It counts for the next page only:** the first one that the page opens until the promise of `update` has settled, with `pushState`, `location.href`, a form or a link. So a router can load something first. It counts more than what a link means by itself. A place on the page, such as `#prices`, is never a push.
+- **A router can also call `pushState` first,** and start the transition when it has loaded the next page. [TanStack Router](https://tanstack.com/router) does that: `navigate({ to: "/orders/new", viewTransition: { types: ["push"] } })`. The page opens in the same way, unless the user has done something else on the page in the meantime.
+- **In a browser,** the same code animates the change, if the stylesheet of the page says how. A native app has the animation of its platform instead, and nothing else moves.
 
 ### 7.3 Deep Links, Multi-Window & State Restoration
 
@@ -755,7 +773,7 @@ The app only asks if the page goes off the screen. A page that another one cover
 | The window closes, or the user quits the app | Yes, also for covered pages |
 | Another page covers this one: after a `<NavigationLink>`, or with the hints `push`, `sheet` and `fullScreenCover` | No |
 | The user chooses another tab | No |
-| The page stays: a script calls `pushState`, a link leads to a place on the page, or opens the browser | No |
+| The page stays: a script calls `pushState`, also with the hint `popToRoot`, a link leads to a place on the page, or opens the browser | No |
 
 - **What the page hears:** As in a browser, `beforeunload` comes each time before another page takes the screen, before anything is sent to the server, and before the window closes, also when nobody is asked. So a page also hears it before the server answers with a file (§7.5), and then stays. After a yes, nobody is asked again when the answer comes.
 - **The way back:** After a yes, the page is still in the history. When the user comes back to it, everything is there that they have typed.
