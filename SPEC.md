@@ -15,7 +15,7 @@ View Markup Language (VML) is a case-sensitive, SGML-based markup language for d
 Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of SwiftUI — **VML** splits the specification into two clean layers:
 
 1. **Part I — VML Core (Engine / Crane Layer):** Dialect-agnostic rules for parsing VML into a live, scriptable DOM tree, HTTP content negotiation, `<head>` metadata and lifecycle templates, PWA Service Worker / Cache API integration, DOM events, form control truth semantics, navigation/history, accessibility, and browser-grade error recovery.
-2. **Part II — SwiftUI Dialect Profile (`text/swiftui+vml`):** The SwiftUI-specific view catalog (covering Apple OS 18–27 across iOS, iPadOS, macOS, tvOS, watchOS, and visionOS), the canonical `style="..."` modifier grammar, template slots, context-specific modifiers, and platform/OS degradation rules.
+2. **Part II — SwiftUI Dialect Profile (`text/swiftui+vml`):** The SwiftUI-specific view catalog (covering Apple OS 26 and 27 across iOS, iPadOS, macOS, tvOS, watchOS, and visionOS), the canonical `style="..."` modifier grammar, template slots, context-specific modifiers, and platform/OS degradation rules.
 
 ---
 
@@ -36,7 +36,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
   - [10. Elements, Attributes & Value Types](#10-elements-attributes--value-types)
   - [11. The `style` Attribute & Modifier Grammar](#11-the-style-attribute--modifier-grammar)
   - [12. Templates & Named Slots](#12-templates--named-slots)
-  - [13. SwiftUI View & Modifier Catalog (OS 18–27)](#13-swiftui-view--modifier-catalog-os-1827)
+  - [13. SwiftUI View & Modifier Catalog (OS 26 and 27)](#13-swiftui-view--modifier-catalog-os-26-and-27)
   - [14. What a Platform Does Not Have](#14-what-a-platform-does-not-have)
   - [15. Custom Extensions & Error Recovery](#15-custom-extensions--error-recovery)
   - [16. Complete Examples](#16-complete-examples)
@@ -1085,7 +1085,7 @@ A `<NavigationSplitView>` without any of these names takes its columns in the or
 
 ---
 
-## 13. SwiftUI View & Modifier Catalog (OS 18–27)
+## 13. SwiftUI View & Modifier Catalog (OS 26 and 27)
 
 ### 13.1 Core & Modern View Catalog
 
@@ -1188,7 +1188,7 @@ An argument that is an action in SwiftUI takes the name of an event, under the n
 
 ## 14. What a Platform Does Not Have
 
-A page can use an element or a modifier exactly where SwiftUI has it: on the same platforms (`ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`), and from the same version of the system on. The client runs on iOS 18, macOS 15, tvOS 18, watchOS 11 and visionOS 2 or newer.
+A page can use an element or a modifier exactly where SwiftUI has it: on the same platforms (`ios`, `ipados`, `macos`, `tvos`, `watchos`, `visionos`), and from the same version of the system on. The client runs on version 26 or newer of each system.
 
 1. **Everywhere else it is unknown.** The client does not register it, and `@supports` is false. For an unknown element, its children are drawn in its place. An unknown modifier is skipped. Both give a warning (Section 15.2). For example, watchOS has `photosPicker`, but no `fileImporter`, and tvOS has neither.
 2. **Nothing stands in for it.** The client MUST NOT draw something that only looks similar, such as a material in place of Liquid Glass, or a sheet in place of a full-screen cover on macOS.
