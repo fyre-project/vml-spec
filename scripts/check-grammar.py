@@ -6,9 +6,11 @@
 It reads the EBNF blocks and the examples (vml and css blocks) of a Markdown file. The specs of VML and VSS use it.
 """
 
+import functools
 import html
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 # Which rules an example may follow, and which parts of it have a rule of their own.
@@ -23,6 +25,20 @@ TOKEN = re.compile(r"""\s*(?:\(\*.*?\*\)\s*)*(?:
       "(?P<double>[^"]*)" | '(?P<single>[^']*)' | /(?P<regex>(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\[])+)/(?P<flags>[is]*)
     | (?P<name>[A-Za-z]\w*) | (?P<sign>[=,|;()\[\]{}?&])
 )""", re.X | re.S)
+
+
+@functools.cache
+def characters(category):
+    r"""What `\p{L}` and the like stand for, as Python writes it inside of a class. Python has no such names itself."""
+    ranges, first = [], None
+    for code in range(sys.maxunicode + 2):
+        inside = code <= sys.maxunicode and unicodedata.category(chr(code)).startswith(category)
+        if inside and first is None:
+            first = code
+        elif not inside and first is not None:
+            ranges.append(f"\\U{first:08x}-\\U{code - 1:08x}")
+            first = None
+    return "".join(ranges)
 
 
 def read_grammar(text):
@@ -40,7 +56,8 @@ def read_grammar(text):
             tokens.append((match["sign"],))
         elif match["regex"]:
             flags = sum({"i": re.I, "s": re.S}[flag] for flag in match["flags"])
-            tokens.append(("regex", re.compile(match["regex"], flags)))
+            pattern = re.sub(r"\\p\{(\w)\}", lambda name: characters(name[1]), match["regex"])
+            tokens.append(("regex", re.compile(pattern, flags)))
         else:
             tokens.append(("text", match["double"] if match["double"] is not None else match["single"]))
     tokens.append(("end",))
