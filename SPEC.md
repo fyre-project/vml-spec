@@ -933,7 +933,7 @@ Element names MUST match their exact PascalCase SwiftUI type names (e.g., `<Text
    - `tag` — Selection identity (`.tag(...)`) for `<Picker>`, `<TabView>`, `<List>` and `<Table>`: the value that the control gets when the user picks this choice or row. Without a `tag`, a choice of a `<Picker>` has its text as its value, and a row has its `id`. Only the attribute counts, and not a `tag(...)` in a style, because a style never changes what a page sends.
    - `template` — Declares the element as a named slot child (Section 12) or `<head>` lifecycle template (Section 5.3).
    - `style` — SwiftUI view modifier chain (Section 11).
-   - `role` — On `<Button>` (`destructive`, `cancel`, `close`, `confirm`) and `<Tab>` (`search`, and `prominent` from OS 27 on) it is the role of SwiftUI. VoiceOver already knows that these are a button and a tab. On every other element it is the ARIA role (Section 8.1).
+   - `role` — On `<Button>` (`destructive`, `cancel`, `close`, `confirm`) and `<Tab>` (`search`, and `prominent` from OS 27 on) it is the role of SwiftUI. A `<Button>` with a role and no children has the label that the system gives the role. VoiceOver already knows that these are a button and a tab. On every other element it is the ARIA role (Section 8.1).
    - `action` — On `<Button>`, a local offline lifecycle action (`retry`, `reload`, `back`) inside `<head>` lifecycle templates only (Section 5.6). On `<WebForm>`, the address that gets the data (Section 6.5).
    - `context` — Dynamic lifecycle context binding (`errorMessage`, `statusCode`, `failedURL`) inside `<head>` lifecycle templates only (Section 5.6).
 
