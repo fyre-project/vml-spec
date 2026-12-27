@@ -10,7 +10,9 @@
 
 ## Abstract
 
-View Markup Language (VML) is a case-sensitive, SGML-based markup language for describing **live native user interface hierarchies** (SwiftUI on Apple platforms, Jetpack Compose on Android, Qt Quick, GTK 4, Iced, GPUI, Dear ImGui, LVGL, Ratatui, Bubble Tea, and future native toolkits) driven by standard web engines (such as [Crane](https://github.com/crane-casa/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a **strictly unidirectional data flow** (one-way downward DOM commits and `attr()` reads; upward DOM events only).
+View Markup Language (VML) is a case-sensitive variant of SGML for describing **live native user interface hierarchies** (SwiftUI on Apple platforms, Jetpack Compose on Android, Qt Quick, GTK 4, Iced, GPUI, Dear ImGui, LVGL, Ratatui, Bubble Tea, and future native toolkits) driven by standard web engines (such as [Crane](https://github.com/crane-casa/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a **strictly unidirectional data flow** (one-way downward DOM commits and `attr()` reads; upward DOM events only).
+
+VML is a language of its own. This document has all of its syntax rules (Sections 2.2, 3 and 9), and the rules of no other markup language apply.
 
 Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of SwiftUI — **VML** splits the specification into two clean layers:
 
@@ -64,6 +66,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 13. **A page is shown** whatever its HTTP status is. The `error` template is for an error status without a page, and for an HTML page (§5.3).
 14. **Leaving a page:** A page can ask with `beforeunload` before the user leaves it. The app asks in its own words, and only if the page goes off the screen (§7.4).
 15. **Files:** If a server answers with a file, the user gets it, and the page stays (§7.5).
+16. **Syntax:** VML is a variant of SGML and has rules of its own, all of them in this document (§2.2, §9). An attribute needs no value: `<Toggle isOn>` means the same as `isOn="true"` (§3.4).
 
 ### From VML 1.0 to 2.1.0
 
@@ -119,8 +122,8 @@ Native Client Renderer (Part II: SwiftUI / Jetpack Compose Dialect)
 ### 1.2 Core Design Principles
 
 1. **No Invented Engine Paths:** Scripting, networking, cookies, Service Workers, caching, history traversal, `navigator.onLine`, `matchMedia`, and DOM events MUST flow through standard web-engine mechanisms. VML replaces **HTML/CSS rendering**, not the web platform.
-2. **Exact Case Preservation:** Unlike HTML (which ASCII-lowercases tag and attribute names), a VML DOM MUST preserve exact case for every element tag name (`<VStack>`, `<NavigationStack>`, `<LazyColumn>`) and attribute name (`systemName`, `isOn`, `cornerRadius`).
-3. **Engine-Neutral Core, Dialect-Specific Vocabulary:** Crane's VML parser MUST NOT hardcode SwiftUI or Compose tag lists. It parses any well-formed VML element, distinguishes the **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) via exact case-sensitive byte equality (`std.mem.eql`, NEVER case-insensitive — so PascalCase dialect elements like `<Link>` and `<Title>` remain valid), extracts `<head>` metadata and `<FontFace>` declarations, and delegates all dialect view/modifier semantics to the native renderer.
+2. **Exact Case Preservation:** Names are case-sensitive. A VML DOM MUST preserve exact case for every element tag name (`<VStack>`, `<NavigationStack>`, `<LazyColumn>`) and attribute name (`systemName`, `isOn`, `cornerRadius`).
+3. **Engine-Neutral Core, Dialect-Specific Vocabulary:** Crane's VML parser MUST NOT hardcode SwiftUI or Compose tag lists. It parses any element that fits the grammar (Section 9), distinguishes the **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) via exact case-sensitive byte equality (`std.mem.eql`, NEVER case-insensitive — so PascalCase dialect elements like `<Link>` and `<Title>` remain valid), extracts `<head>` metadata and `<FontFace>` declarations, and delegates all dialect view/modifier semantics to the native renderer.
 4. **Strict Unidirectional Data Flow (JavaScript / DOM as Single Source of Truth):** State flows **downward** exclusively from engine/DOM `RenderCommit`s and one-way `attr(...)` reads; user interactions flow **upward** exclusively via standard DOM events (`input`, `change`, `click`, `dismiss`, `submit`). **Two-way client-side data binding is FORBIDDEN in all Fyre client runtimes.** Native clients MAY maintain transient editing buffers (such as IME composition or cursor position) while reconciling deterministically against authoritative DOM commits using monotonic `edit_revision` numbers.
 5. **Browser-Grade Resiliency:** A malformed modifier, unknown tag, invalid numeric attribute, or unsupported OS feature MUST NEVER crash the native application. Clients MUST degrade gracefully and emit structured diagnostics.
 
@@ -139,8 +142,11 @@ A conforming full VML document:
 - MUST be UTF-8 encoded.
 - SHOULD begin with a doctype (`<!doctype swiftui+vml>`, `<!doctype jetpack+vml>` or `<!doctype vml>`).
 - MUST have a single root `<vml>` element containing an optional `<head>` followed by `<body>` (Section 3.1).
-- MUST follow the syntax rules of VML for element nesting, self-closing tags, quoted attribute values (`"..."` or `'...'`), and entity encoding, with one exception:
-  - The content of `<style>` and `<script>` is raw text, as in HTML. It ends at its own end tag, which is `</style` or `</script` followed by white space or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, apart from white space around it, its markers are left out. The white space stays.
+- MUST follow the grammar in Section 9. In short:
+  - Every element has an end tag with the same name, or closes itself (`<Spacer/>`), and elements do not overlap.
+  - The value of an attribute is always in quotes (`"..."` or `'...'`). An attribute can also have no value (`<TextField required/>`, Section 3.4).
+  - In text and in values, `&` and `<` are written as entities (Section 3.3).
+  - The content of `<style>` and `<script>` is raw text. It ends at its own end tag, which is `</style` or `</script` followed by white space or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, apart from white space around it, its markers are left out. The white space stays.
 - MUST NOT contain DTD internal/external subsets (`[...]`, `SYSTEM`, `PUBLIC`), `<!ENTITY>`, `<!ATTLIST>`, `<!ELEMENT>`, or `<!NOTATION>` declarations.
 
 **Fragment Conformance:** Incremental server updates (e.g., LiveView diffs, htmx swaps, Turbo Streams, client-side `innerHTML` / `DOMParser` fragments) MAY omit `<!doctype ...>`, `<vml>`, `<head>`, and `<body>` and provide a bare view element tree (e.g., `<VStack>...</VStack>`).
@@ -229,15 +235,22 @@ A conforming VML client:
 
 ### 3.4 Boolean Attribute Semantics
 
-Because native toolkits distinguish presence flags from explicit boolean properties (e.g., `showsIndicators` defaults to `true` in SwiftUI), VML defines two strict boolean attribute categories:
+Because native toolkits distinguish presence flags from explicit boolean properties (e.g., `showsIndicators` defaults to `true` in SwiftUI), VML defines two strict boolean attribute categories. In both, an attribute without a value means `true`, and a script reads an empty text from it:
+
+```vml
+<WebForm>
+  <TextField name="email" required/>
+  <Toggle name="news" isOn>Send me the news</Toggle>
+</WebForm>
+```
 
 1. **Presence Booleans** (e.g., `disabled`, `hidden`, `checked`, `required`, `readonly`, `multiple`, `novalidate`, `formnovalidate`, plus dialect flags such as `autofocus`, `decorative`, `rich`, `primaryAction`):
    - Absent or explicitly `"false"` or `"0"` → `false`.
-   - Present with `""`, `"true"`, `"1"`, or matching attribute name (e.g., `disabled="disabled"`) → `true`.
+   - Present without a value or with `""`, `"true"`, `"1"`, or matching attribute name (e.g., `disabled="disabled"`) → `true`.
    - Any other unrecognized value emits `FYRE-ATTR-001` and falls back to `false`. The engine reports it if the attribute holds the value of a control ([client-spec, Section 3.4](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#34-normative-dialectmanifest-schema-c-abi--fyre_wire_v2-binary-format)), and the client reports all others. For selectors, the engine reads the value in the same way.
    - **`hidden`:** The element is not on the screen and takes no space, and neither does anything inside it. Assistive technology does not find it. It stays in the document: scripts can still read and change it, styles see everything but its value ([VSS, Section 8.3](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md#83-attr-dom-attribute-substitution-vss-core)), its fields still belong to their form, and an event that names a row by its number counts it. When it is shown again, its view starts anew. A hidden `<TableColumn>` hides its cells, too.
 2. **Explicit-Value Booleans** (e.g., `isOn`, `isPresented`, `isExpanded`, `animate`, `showsIndicators`, `aria-hidden`, `aria-disabled`, `aria-selected`, `aria-expanded`):
-   - `"true"` or `"1"` → `true`; `"false"` or `"0"` → `false`.
+   - Present without a value or with `""`, `"true"` or `"1"` → `true`; `"false"` or `"0"` → `false`. Only for an `aria-` attribute, `""` means the default, as WAI-ARIA says.
    - Absent attribute uses the element's documented default; any other value emits `FYRE-ATTR-001` and falls back to the default. The engine or the client reports it, as above.
    - A dialect whose platform writes `True` and `False`, such as WinUI 3, accepts these, too.
    - Frameworks and serializers MUST emit explicit `"true"` or `"false"` when overriding the view's default value (e.g., `setAttribute("showsIndicators", "false")` rather than removing the attribute).
@@ -632,7 +645,7 @@ Pages count on what browsers do. So here, a `<WebForm>` works as in most of Chro
 | In a browser | In VML | Why |
 |---|---|---|
 | A form is an `HTMLFormElement` with the tag `FORM`. `elements` is an `HTMLFormControlsCollection` | It is a `VMLFormElement` with the tag `WebForm`. `elements` is a `VMLFormControlsCollection` | No VML element is an HTML element |
-| `required` is enough | `required="true"`. `required="false"` means no | An attribute has a value (§3.4) |
+| `required="false"` means that the field is required | It means that it is not | Every boolean can say no (§3.4) |
 | A `<button>` in a form sends it, unless it has another `type` | A `<Button>` only does with `type="submit"` | The buttons of a toolbar, a menu, an alert or a swipe action are children of the element that they belong to. So they are in the form, too, and "Cancel" would send it |
 | There are `<label>`, `<legend>`, `<fieldset>`, `<datalist>`, `<output>`, radio buttons and image buttons | A control has its label in it, `disabled` works on every element, and a `<Picker>` takes the place of radio buttons. There is nothing for the others | A page only has the views of the dialect |
 | `placeholder`, `inputmode`, `autocapitalize`, `spellcheck`, `size` and `rows` are attributes | The placeholder is `prompt`. Modifiers do the rest, such as `keyboardType` | As above |
@@ -890,12 +903,12 @@ RawTextElement  = "<style" , Attributes , ( "/>" | ">" , /((?!<\/style[\s>]).)*/
 
 Element         = "<" , Name , Attributes , ( "/>" | ">" , { Node } , "</" , Name , ">" ) ;
 Attributes      = { S , Attribute } , [ S ] ;
-Attribute       = Name , [ S ] , "=" , [ S ] , AttrValue ;
+Attribute       = Name , [ [ S ] , "=" , [ S ] , AttrValue ] ;   (* Without a value: Section 3.4 *)
 AttrValue       = '"' , { /[^<&"]+/ | EntityRef } , '"'
                 | "'" , { /[^<&']+/ | EntityRef } , "'" ;
 Text            = ( /[^<&]+/ | EntityRef ) , { /[^<&]+/ | EntityRef } ;
 
-Name            = /[A-Za-z_:][\w:.-]*/ ;              (* In upper and lower case *)
+Name            = /[A-Za-z_:][\w:.-]*/ ;              (* Case-sensitive. A colon is a sign like the others *)
 EntityRef       = "&amp;" | "&lt;" | "&gt;" | "&quot;" | "&apos;"
                 | /&#[0-9]+;/ | /&#x[0-9A-Fa-f]+;/ ;
 

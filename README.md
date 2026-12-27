@@ -8,7 +8,7 @@
 
 # View Markup Language (VML) Specification
 
-Authoritative specification for **View Markup Language (VML)** — a case-sensitive, SGML-based markup language for describing **live native user interface hierarchies** driven by standard web engines (such as [Crane](https://github.com/crane-casa/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a strictly unidirectional data flow (one-way downward DOM commits and `attr()` reads; upward DOM events only).
+Authoritative specification for **View Markup Language (VML)** — a case-sensitive variant of SGML, and a language of its own, for describing **live native user interface hierarchies** driven by standard web engines (such as [Crane](https://github.com/crane-casa/crane)) and standard web frameworks (Phoenix LiveView, htmx, Livewire, Rails/Hotwire, React, Svelte) using a strictly unidirectional data flow (one-way downward DOM commits and `attr()` reads; upward DOM events only).
 
 - **Read the full specification:** [SPEC.md](./SPEC.md)
 - **Companion stylesheet specification:** [View Style Sheets (VSS)](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)
@@ -17,7 +17,7 @@ Authoritative specification for **View Markup Language (VML)** — a case-sensit
 
 ## Two-Layer Architecture
 
-1. **Part I — VML Core (Engine / Crane Layer):** Dialect-agnostic rules for strict parsing into a live case-sensitive DOM tree, RFC 9110 `Accept: text/<dialect>+vml` content negotiation, `<head>` metadata & 4-tier lifecycle templates, PWA Service Worker / Cache API boundary, DOM events, form control truth semantics, navigation/history, accessibility, and browser-grade error recovery.
+1. **Part I — VML Core (Engine / Crane Layer):** Dialect-agnostic rules for parsing VML into a live case-sensitive DOM tree, RFC 9110 `Accept: text/<dialect>+vml` content negotiation, `<head>` metadata & 4-tier lifecycle templates, PWA Service Worker / Cache API boundary, DOM events, form control truth semantics, navigation/history, accessibility, and browser-grade error recovery.
 2. **Part II — Dialect Profiles (`text/<dialect>+vml`):** Native UI vocabulary, canonical `style="..."` modifier syntax, named template slots, and platform degradation rules per target UI framework.
 
 ## Registered Dialects & Reference Clients
