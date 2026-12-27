@@ -933,7 +933,7 @@ Element names MUST match their exact PascalCase SwiftUI type names (e.g., `<Text
    - `tag` — Selection identity (`.tag(...)`) for `<Picker>`, `<TabView>`, `<List>` and `<Table>`: the value that the control gets when the user picks this choice or row. Without a `tag`, a choice of a `<Picker>` has its text as its value, and a row has its `id`. Only the attribute counts, and not a `tag(...)` in a style, because a style never changes what a page sends.
    - `template` — Declares the element as a named slot child (Section 12) or `<head>` lifecycle template (Section 5.3).
    - `style` — SwiftUI view modifier chain (Section 11).
-   - `role` — On `<Button>` (`destructive`, `cancel`, `close`, `confirm`) and `<Tab>` (`search`) it is the role of SwiftUI. VoiceOver already knows that these are a button and a tab. On every other element it is the ARIA role (Section 8.1).
+   - `role` — On `<Button>` (`destructive`, `cancel`, `close`, `confirm`) and `<Tab>` (`search`, and `prominent` from OS 27 on) it is the role of SwiftUI. VoiceOver already knows that these are a button and a tab. On every other element it is the ARIA role (Section 8.1).
    - `action` — On `<Button>`, a local offline lifecycle action (`retry`, `reload`, `back`) inside `<head>` lifecycle templates only (Section 5.6). On `<WebForm>`, the address that gets the data (Section 6.5).
    - `context` — Dynamic lifecycle context binding (`errorMessage`, `statusCode`, `failedURL`) inside `<head>` lifecycle templates only (Section 5.6).
 
@@ -1064,7 +1064,7 @@ Children without a `template` attribute belong to `content`. An element without 
 | Host Element / Modifier | Standard Slot Names |
 |---|---|
 | `<ControlGroup>`, `<DisclosureGroup>`, `<GroupBox>`, `<LabeledContent>`, `<Menu>`, `<Picker>`, `<Tab>`, `<ToolbarItemGroup>` | `label`, `content` |
-| `<Section>` | `header`, `footer`, `content` |
+| `<Section>` | `header`, `footer`, `content`. In a `<Table>`, a section has no `footer`, as in SwiftUI. |
 | `<TabSection>` | `header`, `content` (`<Tab>` elements) |
 | `<NavigationSplitView>` | `sidebar`, `content`, `detail` |
 | `<NavigationLink>` | `label`, `destination` (the view that the link opens; with an address, `destination="/path"`, what the next screen shows until the page is there, see §7.1) |
@@ -1095,9 +1095,9 @@ A `<NavigationSplitView>` without any of these names takes its columns in the or
 | **Images & Media** | `<Image>` (`systemName`, `name`, `variableValue`, `decorative`), `<AsyncImage>` (`url`/`src`, `scale`, phase templates), `<VideoPlayer>` (`url`, see below) |
 | **Layout Containers** | `<VStack>`, `<HStack>`, `<ZStack>`, `<LazyVStack>`, `<LazyHStack>`, `<Grid>`, `<GridRow>`, `<LazyVGrid>`, `<LazyHGrid>`, `<ViewThatFits>`, `<ScrollView>` (`axis` / `axes`, `showsIndicators`, `scrollPosition`), `<Group>`, `<Spacer>`, `<Divider>`, `<EmptyView>`, `<NamespaceContext>` |
 | **Collections & Tables** | `<List>`, `<Form>`, `<Section>`, `<DisclosureGroup>`, `<GroupBox>`, `<LabeledContent>`, `<Table>`, `<TableColumn>`, `<TableRow>`, `<ControlGroup>` |
-| **Navigation & Tabs** | `<NavigationStack>`, `<NavigationSplitView>`, `<NavigationLink>`, `<TabView>`, `<Tab>` (`title`, `value`, `systemImage`, `image`, `badge`, `role="search"`), `<TabSection>` (`header`), `<HSplitView>`, `<VSplitView>` |
+| **Navigation & Tabs** | `<NavigationStack>`, `<NavigationSplitView>` (`columnVisibility`, `preferredCompactColumn`), `<NavigationLink>`, `<TabView>`, `<Tab>` (`title`, `value`, `systemImage`, `image`, `badge`, `role`), `<TabSection>` (`header`), `<HSplitView>`, `<VSplitView>` |
 | **Liquid Glass (OS 26+)** | `<GlassEffectContainer spacing="...">` (not on visionOS) |
-| **Controls & Pickers** | `<Button>`, `<Toggle>`, `<Slider>` (`in`, `min`/`lowerBound`, `max`/`upperBound`, `step`), `<Stepper>`, `<Picker>`, `<DatePicker>`, `<MultiDatePicker>`, `<ColorPicker>`, `<PhotosPicker>` (see below), `<Menu>` (`primaryAction`, Section 6.2), `<Link>`, `<HelpLink>` and `<SettingsLink>` (macOS, see below), `<ShareLink>`, `<PasteButton>`, `<EditButton>` (iOS, iPadOS and visionOS), `<RenameButton>` (runs the `renameAction` on it or on a view around it), `<SignInWithAppleButton>` (see below), `<TextFieldLink>` |
+| **Controls & Pickers** | `<Button>`, `<Toggle>`, `<Slider>` (`in`, `min`/`lowerBound`, `max`/`upperBound`, `step`), `<Stepper>` (`format` and `currencyCode` as for a `<TextField>`), `<Picker>`, `<DatePicker>`, `<MultiDatePicker>`, `<ColorPicker>`, `<PhotosPicker>` (see below), `<Menu>` (`primaryAction`, Section 6.2), `<Link>`, `<HelpLink>` and `<SettingsLink>` (macOS, see below), `<ShareLink>`, `<PasteButton>` (`supportedContentTypes`, such as `[.png, .pdf]`), `<EditButton>` (iOS, iPadOS and visionOS), `<RenameButton>` (runs the `renameAction` on it or on a view around it), `<SignInWithAppleButton>` (see below), `<TextFieldLink>` |
 | **Forms** | `<WebForm>` (Section 6.5) around any of these controls. `<Form>` only arranges rows |
 | **Indicators & States** | `<ProgressView>`, `<Gauge>`, `<ContentUnavailableView>` |
 | **Shapes & Graphics** | `<Color>`, `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<UnevenRoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<ContainerRelativeShape>` (the shape that `containerShape` gives to a view around it), `<Path>`, `<ConcentricRectangle>` (OS 26), `<ButtonBorderShape>`, `<TextInputBorderShape>` (OS 27) (see below), `<LinearGradient>` (`startPoint`, `endPoint`), `<RadialGradient>` (`center`, `startRadius`, `endRadius`), `<AngularGradient>` (`center`, and `angle` or `startAngle` with `endAngle`), `<EllipticalGradient>` (`center`, `startRadiusFraction`, `endRadiusFraction`), `<MeshGradient>` (`width`, `height`, `points` or `bezierPoints`, `colors`, `background`, `smoothsColors`, `colorSpace`) |
