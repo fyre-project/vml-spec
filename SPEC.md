@@ -759,7 +759,10 @@ router.push("/orders/43");
 
 - **Deep Links / Universal Links:** Native clients validate incoming URLs (only the app's own sites, rejecting path traversal and dangerous schemes) before navigating the active tab.
 - **Multi-Window (`window.open`):** On platforms supporting multi-window scenes (macOS, iPadOS, iOS, visionOS), `window.open(url, target, features)` SHOULD open a secondary scene/window; on single-window platforms (tvOS, watchOS), it MUST gracefully fall back to in-place navigation or a host callback. The `target` of a form works in the same way (Section 6.5). A name such as `print` means one window: the first address opens it, and all later ones with this name come into it and bring it to the front, as long as it is open. `_blank` is a new window each time. The app gets the text of `features`, such as `width=400,height=600`, exactly as the script has written it, and decides how a new window looks. A window that is there already stays as it is. `window.close()` closes a window that was opened like this, and no other one, unless the app allows it.
-- **State Restoration:** Native clients MAY persist a bounded (≤ 64 KB) snapshot of active URL, title, and scroll offsets in platform scene storage (`@SceneStorage` / `NSUserActivity`) with strict schema-version validation on restore. Only an address of the app's own sites is restored.
+- **State Restoration:** The system ends an app that waits in the background when it needs the memory. When the user comes back, a window has its whole history again, as in a browser: every page is there with what the user has typed, and each scroll view is where it was. Only the page in front loads at once, and every other one when the user goes back to it. Its scripts start anew, so a page has to be able to load at any address at which it can be. For a script, `history.length`, `history.state` and `sessionStorage` are as before.
+  - What the user has typed follows the rules for a page that the app builds again (Section 7.1). A password never comes back, and neither does a control whose `autocomplete` has `off`, `current-password`, `new-password`, `one-time-code` or a name that starts with `cc-`, such as `cc-number`. So `autocomplete` also keeps a secret off the disk.
+  - A window saves at most 64 KB. If there is more, `sessionStorage` goes before the addresses and the states of the pages, and it goes as a whole. So a page MUST NOT count on it to be there.
+  - Another device only gets the address and the title of the page in front (`NSUserActivity`). Only pages of the app's own sites come back.
 
 ### 7.4 Leaving a Page
 
@@ -847,7 +850,8 @@ VML elements support standard WAI-ARIA attributes across all dialects:
 
 ### 8.2 Focus Management
 
-- Programmatic DOM focus (`element.focus()`, `element.blur()`) and `autofocus` synchronize with native focus (`@FocusState` + `@AccessibilityFocusState` on SwiftUI) via downward `RenderOp.SetFocus` and upward `InputEvent.Focus`.
+- A script can move the focus to every control and every link with `element.focus()`, and take it away with `element.blur()`. When the user moves it, the page hears `focus` and `blur`. Where a system gives a control no focus, nothing moves on the screen, but the element is still `document.activeElement`. So it is with a button or a link on an iPhone and an iPad, and on a Mac unless the user has turned on "Keyboard navigation" in the system settings.
+- `element.focus()` also moves the cursor of a screen reader to the element. The page does not hear where the user moves that cursor, because in a browser that is no focus either.
 - **`autofocus`** works as in browsers: as soon as a page is there, the first element with this attribute that can have the focus gets it, and the page scrolls until it is in sight. It can also be one that a script adds later. That only happens once on each page, and not if something else has the focus already, or if the address names a place on the page, such as `/orders#today`. After "back", a page that has waited is as the user has left it. One that is built again is a new page.
 - Clients MUST guard synchronous focus transfer between two inputs so an outgoing blur never clobbers an incoming focus target.
 
