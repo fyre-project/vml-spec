@@ -431,7 +431,7 @@ Native form controls mirror DOM attributes/state and dispatch standard upward DO
 | Text Input (`<TextField>`, `<SecureField>`, `<TextEditor>`) | `value` (or `text`), `prompt` / placeholder text | `input` (each edit), `change` (Return, or leaving the control after an edit), `submit` (Return, not in `<TextEditor>`; in a form, the form hears it instead, see §6.5), `focus`, `blur`. A `<TextField>` and a `<TextEditor>` also send `compositionstart`, `compositionupdate` and `compositionend` for a word that the user composes with an input method, have `selectionStart` and `selectionEnd`, and send `selectionchange` when the user selects something else. Where a platform cannot tell what is selected, the client leaves all three out of the manifest |
 | Boolean Toggle (`<Toggle>`) | `isOn="true\|false"` | `input`, `change` |
 | Numeric Range (`<Slider>`, `<Stepper>`) | `value`, `min`, `max`, `step` | `input` (each step), `change` (when the user lets go of the thumb of a slider or the button of a stepper. Where a platform does not say when a stepper is let go, as on a Mac, each step sends it) |
-| Selection (`<Picker>`, `<TabView>`, `<List>`, `<Table>`) | `selection` (single or JSON array for multi-select) | `input`, `change` |
+| Selection (`<Picker>`, `<TabView>`, `<List>`, `<Table>`) | `selection` (single or JSON array for multi-select). A `<List>` or `<Table>` lets the user select several rows if `selection` is a JSON array, also an empty one, `[]`. Everything else selects one, and `multiple` says nothing about it | `input`, `change` |
 | Date (`<DatePicker>`, `<MultiDatePicker>`) | `value`: `2026-12-24`, `18:30` or `2026-12-24T18:30`, in the time zone of the user. A value with a time zone, such as `2026-12-24T17:30:00Z`, is converted to it. Several days are a JSON array. `min` and `max` are the first and the last one that the user can choose. After a change by the user, a script gets the date like this, too | `input`, `change` |
 | Color (`<ColorPicker>`) | `value` (CSS color) | `input`, `change` |
 | Disclosure (`<DisclosureGroup>`) | `isExpanded="true\|false"` | `input`, `change` |
@@ -951,7 +951,7 @@ An attribute holds data, never code: no leading dot, no call such as `.degrees(4
 10. **Ranges:** Both ends are attributes of their own. Numeric range controls (`<Slider>`, `<Stepper>`, `<Gauge>`) and date pickers have `min` and `max`, as in HTML. Inverted bounds MUST be normalized safely with a warning diagnostic.
 11. **Reserved Dialect Attributes:**
    - `id` — Stable element identity (maps to SwiftUI `.id(...)` except on `<NavigationStack>` where `.id` must not tear down navigation state).
-   - `tag` — Selection identity (`.tag(...)`) for `<Picker>`, `<TabView>`, `<List>` and `<Table>`: the value that the control gets when the user picks this choice or row. Without a `tag`, a choice of a `<Picker>` has its text as its value, and a row has its `id`. Only the attribute counts, and not a `tag(...)` in a style, because a style never changes what a page sends.
+   - `tag` — Selection identity (`.tag(...)`) for `<Picker>`, `<TabView>`, `<List>` and `<Table>`: the value that the control gets when the user picks this choice or row. Without a `tag`, a choice of a `<Picker>` has its text as its value, and a row has its `id`. A `<Tab>` has no `tag`: its value is its `value`, and without one its `id`. Only the attribute counts, and not a `tag(...)` in a style, because a style never changes what a page sends.
    - `template` — Declares the element as a named slot child (Section 12) or `<head>` lifecycle template (Section 5.3).
    - `style` — SwiftUI view modifier chain (Section 11).
    - `role` — On `<Button>` (`destructive`, `cancel`, `close`, `confirm`) and `<Tab>` (`search`, and `prominent` from OS 27 on) it is the role of SwiftUI. A `<Button>` with a role and no children has the label that the system gives the role. VoiceOver already knows that these are a button and a tab. On every other element it is the ARIA role (Section 8.1).
@@ -1086,7 +1086,7 @@ Children without a `template` attribute belong to `content`. An element without 
 |---|---|
 | `<ControlGroup>`, `<DisclosureGroup>`, `<GroupBox>`, `<LabeledContent>`, `<Menu>`, `<Picker>`, `<Tab>`, `<ToolbarItemGroup>` | `label`, `content` |
 | `<Section>` | `header`, `footer`, `content`. In a `<Table>`, a section has no `footer`, as in SwiftUI. |
-| `<TabSection>` | `header`, `content` (`<Tab>` elements) |
+| `<TabSection>` | `header`, `content` (`<Tab>` elements). A header that is only text is the attribute `title` |
 | `<NavigationSplitView>` | `sidebar`, `content`, `detail` |
 | `<NavigationLink>` | `label`, `destination` (the view that the link opens; with an address, `destination="/path"`, what the next screen shows until the page is there, see §7.1) |
 | `<Table>` | `columns` (`<TableColumn>` elements), `rows` (`<TableRow>` elements). Without them, the children are sorted by their names. |
@@ -1113,10 +1113,10 @@ A `<NavigationSplitView>` without any of these names takes its columns in the or
 | Category | Standard Elements |
 |---|---|
 | **Text & Typography** | `<Text>`, `<Label>`, `<TextField>`, `<SecureField>`, `<TextEditor>` (supports `rich="true"` / `format="markdown"` on iOS/macOS/visionOS 26+, see below) |
-| **Images & Media** | `<Image>` (`systemName`, `name`, `variableValue`, `decorative`), `<AsyncImage>` (`url`/`src`, `scale`, phase templates), `<VideoPlayer>` (`url`, see below) |
+| **Images & Media** | `<Image>` (`systemName`, `name`, `variableValue`, `decorative`), `<AsyncImage>` (`url`, `scale`, phase templates), `<VideoPlayer>` (`url`, see below) |
 | **Layout Containers** | `<VStack>`, `<HStack>`, `<ZStack>`, `<LazyVStack>`, `<LazyHStack>`, `<Grid>`, `<GridRow>`, `<LazyVGrid>`, `<LazyHGrid>`, `<ViewThatFits>`, `<ScrollView>` (`axes`, `showsIndicators`, `scrollPosition`), `<Group>`, `<Spacer>`, `<Divider>`, `<EmptyView>`, `<NamespaceContext>` |
 | **Collections & Tables** | `<List>`, `<Form>`, `<Section>`, `<DisclosureGroup>`, `<GroupBox>`, `<LabeledContent>`, `<Table>`, `<TableColumn>`, `<TableRow>`, `<ControlGroup>` |
-| **Navigation & Tabs** | `<NavigationStack>`, `<NavigationSplitView>` (`columnVisibility`, `preferredCompactColumn`), `<NavigationLink>`, `<TabView>`, `<Tab>` (`title`, `value`, `systemImage`, `image`, `badge`, `role`), `<TabSection>` (`header`), `<HSplitView>`, `<VSplitView>` |
+| **Navigation & Tabs** | `<NavigationStack>`, `<NavigationSplitView>` (`columnVisibility`, `preferredCompactColumn`), `<NavigationLink>`, `<TabView>`, `<Tab>` (`title`, `value`, `systemImage`, `image`, `badge`, `role`), `<TabSection>` (`title`), `<HSplitView>`, `<VSplitView>` |
 | **Liquid Glass (OS 26+)** | `<GlassEffectContainer spacing="...">` (not on visionOS) |
 | **Controls & Pickers** | `<Button>`, `<Toggle>`, `<Slider>` (`min`, `max`, `step`), `<Stepper>` (`format` and `currencyCode` as for a `<TextField>`), `<Picker>`, `<DatePicker>`, `<MultiDatePicker>`, `<ColorPicker>`, `<PhotosPicker>` (see below), `<Menu>` (`primaryAction`, Section 6.2), `<Link>`, `<HelpLink>` and `<SettingsLink>` (macOS, see below), `<ShareLink>`, `<PasteButton>` (`supportedContentTypes`, such as `png,pdf` or `com.adobe.pdf`), `<EditButton>` (iOS, iPadOS and visionOS), `<RenameButton>` (runs the `renameAction` on it or on a view around it), `<SignInWithAppleButton>` (see below), `<TextFieldLink>` |
 | **Forms** | `<WebForm>` (Section 6.5) around any of these controls. `<Form>` only arranges rows |
@@ -1353,7 +1353,7 @@ Native apps MAY register custom views (`<ProfileCard>`, `<MapView>`, `<Chart>`) 
         </NavigationStack>
       </Tab>
 
-      <TabSection header="Notes">
+      <TabSection title="Notes">
         <Tab title="Drafts" value="drafts" systemImage="doc.text">
           <TextEditor id="note-editor" rich="true" format="markdown" value="# Draft Note" style="padding(16)"/>
         </Tab>
