@@ -67,7 +67,8 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 14. **Leaving a page:** A page can ask with `beforeunload` before the user leaves it. The app asks in its own words, and only if the page goes off the screen (§7.4).
 15. **Files:** If a server answers with a file, the user gets it, and the page stays (§7.5).
 16. **Syntax:** VML is a variant of SGML and has rules of its own, all of them in this document (§2.2, §9). An attribute needs no value: `<Toggle isOn>` means the same as `isOn="true"` (§3.4). The name of an element can have letters of every language, and the name of an attribute every sign that does not end it, such as `@` (§3.2).
-17. **An attribute holds data, and no code of a dialect:** `alignment="leading"` and not `.leading`, `colors="red,blue"` and not `[.red, .blue]`, `min="0" max="1"` and not `in="0...1"`. A page writes the parts of a value as attributes of their own, or as JSON (§10.2). `attr()` has no type `*` any more (§11.3).
+17. **Form controls** stand on one base, also those of an app. Each has `value`, and the word of its toolkit as an alias of it, such as `isOn` of a `<Toggle>`. A `<Toggle>` sends `true`, and a control with a JSON value can send a field for each member (§6.2, §6.5).
+18. **An attribute holds data, and no code of a dialect:** `alignment="leading"` and not `.leading`, `colors="red,blue"` and not `[.red, .blue]`, `min="0" max="1"` and not `in="0...1"`. A page writes the parts of a value as attributes of their own, or as JSON (§10.2). `attr()` has no type `*` any more (§11.3).
 
 ### From VML 1.0 to 2.1.0
 
@@ -423,18 +424,63 @@ VML documents run inside a real browser engine (Crane) with a standard DOM tree:
 - Client-side frameworks (React, Svelte, Vue, Solid, htmx, Alpine, LiveView JS) mutate the VML DOM identically to an HTML DOM, except element creation uses `createElementNS("https://fyre.dev/vml", tag)` (or a VML document's case-preserving `createElement`) so exact tag casing is preserved.
 - For a script, an element of the dialect is a `VMLElement`, a subclass of `Element`. It is never an `HTMLElement`, but it has what a script needs from one, such as `click()`, `focus()` and `dataset`.
 
-### 6.2 Controlled Form Inputs & Single Source of Truth
+### 6.2 Form Controls & Single Source of Truth
 
-Native form controls mirror DOM attributes/state and dispatch standard upward DOM events on user edits:
+A form control is an element with a value that the user can change, such as a field, a switch or a slider. Every control of every dialect stands on the same base, and so does a control of an app or a script. A `<WebForm>` (§6.5) checks and sends them all alike.
+
+**What every form control has:**
+
+- `value`, the attribute with the value. The control shows it, and never writes it (§6.3).
+- An alias of `value`: the word that the toolkit has for it, such as `text`. It does all that `value` does. If an element has both, `value` counts. A toolkit that says `value` itself has none. A dialect MUST say the alias of each control.
+- `name`, `form`, `disabled`, `required` and `readonly` (§6.5).
+- For a script, the property `value`: what the control shows now, as a text. Setting it changes what is shown, and no attribute. The alias is a property, too.
+- The events `input`, for each step of the user, and `change`, when the user is done.
+- A role for assistive technology.
+
+**What a type adds:**
+
+| Type | The value | Also |
+|---|---|---|
+| Text | The text | `submit` (Return; not for a text that always has several lines), `focus`, `blur` and their methods. A password is a setting: no style, log or tool sees it |
+| On or off | `true` or `false` | The property `checked`. A form sends `true`, and nothing when it is off |
+| Number | `1234.5` | `min`, `max`, `step` |
+| Choice | The `tag` of the choice, several as a JSON list | |
+| Date | `2026-12-24`, `18:30` or `2026-12-24T18:30`, in the user's time zone | `min`, `max`. With or without the time is a setting |
+| Several dates | A JSON list of days | `min`, `max` |
+| Color | A CSS color | |
+| Files | None: a page can never choose files, as in a browser | The property `files` |
+| JSON | A value of the control's own, such as `{"low": 20, "high": 80}`. `null` and an empty text are no value, and what is no JSON counts as none | A form can send each member as a field of its own |
+
+A control can also say by itself that what the user has entered is wrong, as with `setValidity()` in a browser. A form treats it as one with `setCustomValidity()`. The text goes when the page, a script or a reset changes the value.
+
+**The controls of SwiftUI** (Part II):
+
+| Control | Type | Alias |
+|---|---|---|
+| `<TextField>`, `<SecureField>`, `<TextEditor>`, `<TextFieldLink>` | Text | `text` |
+| `<Toggle>` | On or off | `isOn` |
+| `<Slider>`, `<Stepper>` | Number | none |
+| `<Picker>` | Choice | `selection` |
+| `<List>`, `<Table>` with a value | Choice | `selection` |
+| `<DatePicker>` | Date | `selection` |
+| `<MultiDatePicker>` | Several dates | `selection` |
+| `<ColorPicker>` | Color | `selection` |
+| `<PhotosPicker>` | Files | none |
+
+`<TabView>`, `<DisclosureGroup>` and `<Section>` have a state, too, but are no form controls: `selection` and `isExpanded` are their only words, and a form sends nothing for them.
+
+**More about these values and events:**
+
+- **Text:** `input` comes with each edit, and `change` with Return, or when the user leaves the control after an edit. In a form, the form hears Return instead of `submit` (§6.5). A `<TextField>` and a `<TextEditor>` also send `compositionstart`, `compositionupdate` and `compositionend` for a word that the user composes with an input method, have `selectionStart` and `selectionEnd`, and send `selectionchange` when the user selects something else. Where a platform cannot tell what is selected, the client leaves all three out of the manifest. `prompt` is the placeholder.
+- **Numbers:** `change` comes when the user lets go of the thumb of a slider or the button of a stepper. Where a platform does not say when a stepper is let go, as on a Mac, each step sends it.
+- **Choices:** A `<List>` or `<Table>` lets the user select several rows if the value is a JSON array, also an empty one, `[]`. Everything else selects one, and `multiple` says nothing about it.
+- **Dates:** A value with a time zone, such as `2026-12-24T17:30:00Z`, is converted to the time zone of the user. `min` and `max` are the first and the last one that the user can choose. After a change by the user, a script gets the date in the form above, too.
+
+**Other elements** send events, too:
 
 | Control Concept | Authoritative Attributes | Dispatched DOM Events |
 |---|---|---|
-| Text Input (`<TextField>`, `<SecureField>`, `<TextEditor>`) | `value` (or `text`), `prompt` / placeholder text | `input` (each edit), `change` (Return, or leaving the control after an edit), `submit` (Return, not in `<TextEditor>`; in a form, the form hears it instead, see §6.5), `focus`, `blur`. A `<TextField>` and a `<TextEditor>` also send `compositionstart`, `compositionupdate` and `compositionend` for a word that the user composes with an input method, have `selectionStart` and `selectionEnd`, and send `selectionchange` when the user selects something else. Where a platform cannot tell what is selected, the client leaves all three out of the manifest |
-| Boolean Toggle (`<Toggle>`) | `isOn="true\|false"` | `input`, `change` |
-| Numeric Range (`<Slider>`, `<Stepper>`) | `value`, `min`, `max`, `step` | `input` (each step), `change` (when the user lets go of the thumb of a slider or the button of a stepper. Where a platform does not say when a stepper is let go, as on a Mac, each step sends it) |
-| Selection (`<Picker>`, `<TabView>`, `<List>`, `<Table>`) | `selection` (single or JSON array for multi-select). A `<List>` or `<Table>` lets the user select several rows if `selection` is a JSON array, also an empty one, `[]`. Everything else selects one, and `multiple` says nothing about it | `input`, `change` |
-| Date (`<DatePicker>`, `<MultiDatePicker>`) | `value`: `2026-12-24`, `18:30` or `2026-12-24T18:30`, in the time zone of the user. A value with a time zone, such as `2026-12-24T17:30:00Z`, is converted to it. Several days are a JSON array. `min` and `max` are the first and the last one that the user can choose. After a change by the user, a script gets the date like this, too | `input`, `change` |
-| Color (`<ColorPicker>`) | `value` (CSS color) | `input`, `change` |
+| Tabs (`<TabView>`) | `selection` | `input`, `change` |
 | Disclosure (`<DisclosureGroup>`) | `isExpanded="true\|false"` | `input`, `change` |
 | Buttons & Activation (`<Button>`) | `disabled`, `role` | `click`. With `type="submit"` or `type="reset"`, it then sends or resets its form (§6.5) |
 | Menu with a Primary Action (`<Menu primaryAction="">`) | `primaryAction`, `disabled` | `click` for a tap or a click. Holding it, or on a Mac its arrow, opens the menu. Without `primaryAction`, a tap opens the menu, as in SwiftUI |
@@ -508,7 +554,7 @@ VML is a language of its own, but its forms work as the web knows them. Where th
         <Text tag="en">English</Text>
         <Text tag="de">German</Text>
       </Picker>
-      <Toggle name="news" value="weekly" isOn="true">Newsletter</Toggle>
+      <Toggle name="news" isOn="true">Newsletter</Toggle>
       <Button id="photo" name="photo" choosing="false"
               style="photosPicker(isPresented: attr(choosing), selection: attr(chosen), matching: .images)">Choose a Photo</Button>
     </Section>
@@ -537,7 +583,7 @@ name         Ada
 email        ada@example.com
 birthday     1990-12-10
 language     en
-news         weekly
+news         true
 photo        the photo that the user has chosen
 ```
 
@@ -550,20 +596,19 @@ They mean the same as in HTML, and have the same defaults. Only the `type` of a 
 | `<WebForm>` | `action`, `method` (`get`, `post` or `dialog`), `enctype`, `accept-charset`, `target`, `rel`, `novalidate`, `autocomplete`, `name` |
 | `<Button>` | `type` (`submit` or `reset`), `form`, `disabled` |
 | `<Button type="submit">` | `name`, `value`, `formaction`, `formmethod`, `formenctype`, `formtarget`, `formnovalidate` |
-| Every control | `name`, `form`, `disabled` |
+| Every control | `value` or its alias (§6.2), `name`, `form`, `disabled`, `readonly` |
 | Every control that can be empty | `required`. The next table says what counts as empty |
 | `<TextField>`, `<SecureField>`, `<TextEditor>` | `minlength`, `maxlength`, `readonly`, `dirname`, and `autocomplete`, which says what the field is for, such as `username` or `one-time-code`, so that the system can fill it in |
 | `<TextField>`, `<SecureField>` | `pattern`, and `title` with an explanation of it for the user |
 | `<TextField>` | `type`: `text`, `search`, `tel`, `url`, `email` (also with `multiple`) or `number` (also with `min`, `max` and `step`). Anything else counts as `text`, so a password needs a `<SecureField>` |
 | `<DatePicker>` | `readonly` |
-| `<Toggle>` | `value` |
 
 - **Everything in the document counts,** whether it is on the screen or not: far down in a long list, in a closed sheet, or behind `hidden`. With `form="profile"`, a control or a button belongs to the form with this `id`, wherever it is in the page, for example in a toolbar. A form MUST NOT be inside another form.
 - **`<Button type="submit">`** sends the form, and **`<Button type="reset">`** gives each control the value of its attributes again. Both work anywhere in the form, also in a toolbar, a menu or an alert of an element in it. If a script cancels the `click`, neither of them does anything. Without a form, they only send `click`.
 - **Every other `<Button>`** only sends `click`, in a form as everywhere else. In HTML, a button without a `type` would send the form.
 - **Return** in a text field with one line works like a tap on the first submit button that belongs to the form, in the order of the document. Without one, it only sends the form if no other text field with one line belongs to it. On an Apple TV, "Done" on the keyboard is how the user leaves a field. So there, it does nothing if the form has a submit button.
 - **`disabled`** on any element disables all controls and buttons in it, as a `<fieldset>` does in HTML. They send nothing, and no value of them is checked.
-- **`readonly`** also turns the check of a `<Toggle>`, a `<Slider>`, a `<Stepper>`, a `<ColorPicker>` and an element for files off, as for every `<input>` in HTML. The user can still change them. It means nothing for a `<Picker>`, a `<List>`, a `<Table>`, a `<MultiDatePicker>` and a button.
+- **`readonly`** also turns the check of a `<Toggle>`, a `<Slider>`, a `<Stepper>`, a `<ColorPicker>` and an element for files off, as for every `<input>` in HTML. The user can still change them. It means nothing for a `<Picker>`, a `<List>`, a `<Table>`, a `<MultiDatePicker>` and a button. For a control with a JSON value, `readonly` is as for a text: the user cannot change it, and it is not checked.
 - **`hidden`** on a control sends a value that the user does not see: `<TextField name="step" value="2" hidden="true"/>`. As with `type="hidden"` in HTML, such a control is never checked, does not count for Return, and can have the name `_charset_`. In all else it stays what it is. So a text with several lines needs a `<TextEditor>`, or a `<TextField axis="vertical">`, which tvOS and watchOS have, too. If only an element around the control has `hidden`, the control is like any other.
 - **No style can send a form or change what it sends.** `disabled(true)` in a style only changes how a control looks and feels, and its value is still sent. Only `fileImporter` and `photosPicker` count, and only in the `style` attribute of an element, not in a stylesheet.
 
@@ -574,19 +619,21 @@ A form sends what the user sees. A control without a `name` sends nothing.
 | Control | Sends | Empty for `required` |
 |---|---|---|
 | `<TextField>`, `<SecureField>`, `<TextEditor>` | The text. A field with one line has no line breaks in it. `email` and `url` lose the spaces around them. `number` is written like `1234.5`, whatever the number format of the user is. With a `format`, the text is the value and not its look: `0.25` for 25 %, and a date as in a `<DatePicker>` | No text, or no number where `number` wants one |
-| `<Toggle>` | Its `value`, or `on` if it has none. Nothing if it is off | Off |
+| `<Toggle>` | `true`. Nothing if it is off | Off |
 | `<Picker>` | The `tag` of the choice, or its text (§10.2). Nothing without a choice | No choice, or one with `tag=""`, such as "Please choose" |
 | `<List>`, `<Table>` with a `selection` | The `tag` or the `id` of each selected row, in the order of the rows | No row is selected, or only one with `tag=""` |
 | `<Slider>`, `<Stepper>` | The number, like `0.5`. Without a value, the lowest one, or `0` | Never |
 | `<DatePicker>` | `2026-12-24`, `18:30` or `2026-12-24T18:30`, as its `displayedComponents` say, in the time zone of the user. On Apple Watch, it is `18:30:15` with `displayedComponents="hourMinuteAndSecond"` | Never. Without a value, it has the moment when it came into the page |
 | `<MultiDatePicker>` | Each day, like `2026-12-24`, the earliest first | No day is selected |
 | `<ColorPicker>` | `#1a2b3c`, or `color(srgb 1 0.501961 0 / 0.4)` if the color is translucent. Black without a value | Never |
+| A control of an app or a dialect with a JSON value | The JSON, or a field for each member (below) | No value |
 | `<PhotosPicker>`, or an element with `fileImporter` or `photosPicker` | Each file that the user has chosen, or one empty file. Only `enctype="multipart/form-data"` sends what is in a file, and the others send its name | No file is chosen |
 | The submit button that was pressed | Its `value`, if it has a `name` | |
 
 - **Files** come from the regular dialogs of the dialect: in SwiftUI from `fileImporter`, and photos from `photosPicker` (§13.2). If an element has one of the two in its `style` attribute, and a `name`, the files belong to its form. The types, and whether there can be several, are arguments of the modifier. The element hears `input` and `change`, and with `fileImporter` also the event of `onCompletion`. A script finds the files in its property `files`, and the page shows their names itself. The modifier belongs on an element that sends nothing by itself, such as a `<Button>` without `type`. A control or a submit button with it still sends only its own value, and no files. watchOS has `photosPicker`, but no `fileImporter`, and tvOS has neither (§14).
+- **A control of several values,** such as the lowest and the highest price of a shop, can have a JSON value and send each member as a field of its own. The names have brackets, as servers such as Rails, PHP and Phoenix read a structure: `price[low]` and `price[high]` for `name="price"`. A name that has brackets already gets more, as in `filter[price][low]`. For a member that is an object itself, this goes on (`price[range][low]`), and a list sends one field for each entry (`price[days][]`, and `price[0][low]` for a list of objects). `null` and a missing member send nothing. In a `multipart/form-data` form, the names are the same.
 - **No values of a form** are an open `<DisclosureGroup>` or `<Section>`, the tab of a `<TabView>`, and the text in the field of `searchable`.
-- An element that the app has registered can be a control, too ([client-spec, Section 7.1](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#71-custom-views--elements)), and so can one that a script has defined with `formAssociated`, as in HTML.
+- A control that an app has registered stands on the same base (§6.2, [client-spec, Section 7.1](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#71-custom-views--elements)), and so does one that a script has defined with `formAssociated`, as in HTML.
 
 #### Where the Answer Goes
 
