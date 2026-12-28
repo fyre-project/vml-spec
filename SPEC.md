@@ -66,7 +66,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 13. **A page is shown** whatever its HTTP status is. The `error` template is for an error status without a page, and for an HTML page (§5.3).
 14. **Leaving a page:** A page can ask with `beforeunload` before the user leaves it. The app asks in its own words, and only if the page goes off the screen (§7.4).
 15. **Files:** If a server answers with a file, the user gets it, and the page stays (§7.5).
-16. **Syntax:** VML is a variant of SGML and has rules of its own, all of them in this document (§2.2, §9). An attribute needs no value: `<Toggle isOn>` means the same as `isOn="true"` (§3.4).
+16. **Syntax:** VML is a variant of SGML and has rules of its own, all of them in this document (§2.2, §9). An attribute needs no value: `<Toggle isOn>` means the same as `isOn="true"` (§3.4). The name of an element can have letters of every language, and the name of an attribute every sign that does not end it, such as `@` (§3.2).
 17. **An attribute holds data, and no code of a dialect:** `alignment="leading"` and not `.leading`, `colors="red,blue"` and not `[.red, .blue]`, `min="0" max="1"` and not `in="0...1"`. A page writes the parts of a value as attributes of their own, or as JSON (§10.2). `attr()` has no type `*` any more (§11.3).
 
 ### From VML 1.0 to 2.1.0
@@ -150,7 +150,7 @@ A conforming full VML document:
   - The content of `<style>` and `<script>` is raw text. It ends at its own end tag, which is `</style` or `</script` followed by white space or `>`. Nothing else in it is markup, so `a < b && c` and `&:hover` need no escaping, and `&lt;` stays as it is. If a CDATA section encloses the whole content, apart from white space around it, its markers are left out. The white space stays.
 - MUST NOT contain DTD internal/external subsets (`[...]`, `SYSTEM`, `PUBLIC`), `<!ENTITY>`, `<!ATTLIST>`, `<!ELEMENT>`, or `<!NOTATION>` declarations.
 
-**Fragment Conformance:** Incremental server updates (e.g., LiveView diffs, htmx swaps, Turbo Streams, client-side `innerHTML` / `DOMParser` fragments) MAY omit `<!doctype ...>`, `<vml>`, `<head>`, and `<body>` and provide a bare view element tree (e.g., `<VStack>...</VStack>`).
+**Fragment Conformance:** Incremental server updates (e.g., LiveView diffs, htmx swaps, Turbo Streams, client-side `innerHTML` / `DOMParser` fragments) MAY omit `<!doctype ...>`, `<vml>`, `<head>`, and `<body>` and provide a bare view element tree (e.g., `<VStack>...</VStack>`). A parser reads every page without `<vml>` as such a part: it is the content of `<body>`.
 
 ### 2.3 Parser Security Requirements
 
@@ -218,6 +218,7 @@ A conforming VML client:
 
 - **Namespace:** Elements created in a VML document belong to the VML namespace `https://fyre.dev/vml` (`document.createElementNS("https://fyre.dev/vml", tagName)`).
 - **Case sensitivity:** `<Text>` and `<text>` are distinct element names; `systemName` and `systemname` are distinct attribute names.
+- **Signs in names:** The name of an element has letters of every language, digits, `_`, `:`, `.` and `-` and begins with a letter, `_` or `:`, while the name of an attribute can have every sign but white space, control characters, `"`, `'`, `<`, `>`, `/` and `=`, so `@click`, `#item`, `:key` and `[title]` are names of attributes (Section 9).
 - **Reserved Core Envelope Elements (9 exact lowercase tags ONLY):** `vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`.
   - Envelope tag detection MUST use **exact case-sensitive equality** (`std.mem.eql`, NEVER ASCII case-insensitive comparison).
   - PascalCase dialect elements such as `<Link>`, `<Title>`, `<Template>`, `<Style>`, `<Body>`, `<Head>`, `<Meta>`, `<Script>`, and `<Vml>` are valid dialect elements and MUST NOT be rejected as reserved envelope tags.
@@ -881,7 +882,7 @@ Because headless web engines like Crane do not perform native UI layout, native 
 
 ## 9. VML Core Document Grammar (EBNF)
 
-The grammar is ISO EBNF with three additions: `X?` is the same as `[ X ]`, `&( X )` says that X has to follow and is not part of the match, and `/…/` is a regular expression. The rules that a grammar cannot say apply as well: the two tags of an element have the same name, no attribute is there twice, text does not contain `]]>`, and `&#0;` is no character.
+The grammar is ISO EBNF with three additions: `X?` is the same as `[ X ]`, `&( X )` says that X has to follow and is not part of the match, and `/…/` is a regular expression, in which `\p{L}` is a letter, `\p{M}` a mark on one and `\p{N}` a digit or another number, as Unicode sorts its characters. The rules that a grammar cannot say apply as well: the two tags of an element have the same name, no attribute is there twice, and text does not contain `]]>`. A page has no character below U+0020 except tab, line feed and carriage return, and an entity cannot name such a character either, nor a surrogate, U+FFFE or U+FFFF.
 
 ```ebnf
 Document        = [ BOM ] , { Misc } , [ DoctypeDecl , { Misc } ] , VMLElement , { Misc } ;
@@ -891,9 +892,9 @@ DoctypeDecl     = /<!doctype/i , S , DoctypeName , [ S ] , ">" ;
 DoctypeName     = /([a-z][a-z0-9-]*\+)?vml/i ;         (* The dialect, unless the page fits every dialect *)
 
 VMLElement      = "<vml" , Attributes , ">" , { Misc } , [ HeadElement , { Misc } ] ,
-                  [ BodyElement , { Misc } ] , "</vml>" ;
-HeadElement     = "<head" , Attributes , ( "/>" | ">" , { HeadChild } , "</head>" ) ;
-BodyElement     = "<body" , Attributes , ( "/>" | ">" , { Node } , "</body>" ) ;
+                  [ BodyElement , { Misc } ] , "</vml" , [ S ] , ">" ;
+HeadElement     = "<head" , Attributes , ( "/>" | ">" , { HeadChild } , "</head" , [ S ] , ">" ) ;
+BodyElement     = "<body" , Attributes , ( "/>" | ">" , { Node } , "</body" , [ S ] , ">" ) ;
 
 HeadChild       = Element | RawTextElement | Misc ;   (* title, meta, link, style, script, FontFace, or a lifecycle template *)
 Node            = Element | RawTextElement | Text | CDATA | Misc ;
@@ -902,24 +903,47 @@ Node            = Element | RawTextElement | Text | CDATA | Misc ;
 RawTextElement  = "<style" , Attributes , ( "/>" | ">" , /((?!<\/style[\s>]).)*/s , "</style" , [ S ] , ">" )
                 | "<script" , Attributes , ( "/>" | ">" , /((?!<\/script[\s>]).)*/s , "</script" , [ S ] , ">" ) ;
 
-Element         = "<" , Name , Attributes , ( "/>" | ">" , { Node } , "</" , Name , ">" ) ;
+Element         = "<" , Name , Attributes , ( "/>" | ">" , { Node } , "</" , Name , [ S ] , ">" ) ;
 Attributes      = { S , Attribute } , [ S ] ;
-Attribute       = Name , [ [ S ] , "=" , [ S ] , AttrValue ] ;   (* Without a value: Section 3.4 *)
+Attribute       = AttributeName , [ [ S ] , "=" , [ S ] , AttrValue ] ;   (* Without a value: Section 3.4 *)
 AttrValue       = '"' , { /[^<&"]+/ | EntityRef } , '"'
                 | "'" , { /[^<&']+/ | EntityRef } , "'" ;
 Text            = ( /[^<&]+/ | EntityRef ) , { /[^<&]+/ | EntityRef } ;
 
-Name            = /[A-Za-z_:][\w:.-]*/ ;              (* Case-sensitive. A colon is a sign like the others *)
+Name            = /[\p{L}_:][\p{L}\p{M}\p{N}_:.\-]*/ ;    (* Case-sensitive. A colon is a sign like the others *)
+AttributeName   = /[^ \t\r\n"'<>\/=\x00-\x1f\x7f-\x9f]+/ ;   (* Every sign that does not end it *)
 EntityRef       = "&amp;" | "&lt;" | "&gt;" | "&quot;" | "&apos;"
                 | /&#[0-9]+;/ | /&#x[0-9A-Fa-f]+;/ ;
 
 Comment         = "<!--" , /((?!--).)*/s , "-->" ;
 CDATA           = "<![CDATA[" , /((?!]]>).)*/s , "]]>" ;
 Misc            = Comment | PI | S ;
-PI              = "<?" , Name , /((?!\?>).)*/s , "?>" ;   (* Without a declaration of a DTD *)
+PI              = "<?" , Name , [ S , /((?!\?>).)*/s ] , "?>" ;   (* Without a declaration of a DTD *)
 S               = /[ \t\r\n]+/ ;
 BOM             = /\ufeff/ ;
 ```
+
+A page, here with a view that the app has registered under a name of its own (Section 15.1):
+
+```vml
+<!doctype swiftui+vml>
+<vml >
+  <head><?print wide?></head >
+  <body >
+    <Profilübersicht @click="open = !open" #item :key="a" [title]="t">Grüße &#9;</Profilübersicht >
+  </body >
+</vml >
+```
+
+A part of a page can have several elements:
+
+```vml
+<?refresh?>
+<Text>One</Text>
+<Text>Two</Text>
+```
+
+Text directly in `<vml>` or `<head>` does not stop the page, although the grammar has none there. It is not shown, and the console says so, with the first words of the text.
 
 ---
 
