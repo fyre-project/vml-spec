@@ -67,7 +67,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 14. **Leaving a page:** A page can ask with `beforeunload` before the user leaves it. The app asks in its own words, and only if the page goes off the screen (§7.4).
 15. **Files:** If a server answers with a file, the user gets it, and the page stays (§7.5).
 16. **Syntax:** VML is a variant of SGML and has rules of its own, all of them in this document (§2.2, §9). An attribute needs no value: `<Toggle isOn>` means the same as `isOn="true"` (§3.4). The name of an element can have letters of every language, and the name of an attribute every sign that does not end it, such as `@` (§3.2).
-17. **Form controls** stand on one base, also those of an app. Each has `value`, and the word of its toolkit as an alias of it, such as `isOn` of a `<Toggle>`. A `<Toggle>` sends `true`, and a control with a JSON value can send a field for each member (§6.2, §6.5).
+17. **Form controls** stand on one base, also those of an app. The attribute with the value is the one of the toolkit, such as `isOn` of a `<Toggle>`, and `value` is an alias of it. A `<Toggle>` sends `true`, and a control with a JSON value can send a field for each member (§6.2, §6.5).
 18. **An attribute holds data, and no code of a dialect:** `alignment="leading"` and not `.leading`, `colors="red,blue"` and not `[.red, .blue]`, `min="0" max="1"` and not `in="0...1"`. A page writes the parts of a value as attributes of their own, or as JSON (§10.2). `attr()` has no type `*` any more (§11.3).
 
 ### From VML 1.0 to 2.1.0
@@ -233,7 +233,7 @@ A conforming VML client:
 - White space in text content is space, tab, line feed and carriage return. Every other character is drawn as it is, the non-breaking space (`&#160;`) included.
 - Clients MUST draw text directly inside any element without the white space at its start and end, and each run of white space in between as one space. Text that is only white space draws nothing.
 - Inside `<Text>`, text next to an inline element (`<Text>`, `<Link>`, `<Image>`) keeps one space on that side if it has white space there. A nested `<Text>` or `<Link>` keeps one space at its own start and end, unless the white space there contains a line break. White space between two inline elements is one space, or nothing if it contains a line break.
-- Attribute values that hold text, such as `verbatim` on `<Text>` and `value` on `<TextField>` and `<TextEditor>`, and text that a user has edited keep every space and line break. Only a text field with one line has no line breaks (Section 6.5).
+- Attribute values that hold text, such as `verbatim` on `<Text>` and `text` on `<TextField>` and `<TextEditor>`, and text that a user has edited keep every space and line break. Only a text field with one line has no line breaks (Section 6.5).
 - Attribute values are NOT whitespace-normalized except where individual numeric/enum parsers explicitly trim leading/trailing ASCII whitespace.
 
 ### 3.4 Boolean Attribute Semantics
@@ -430,10 +430,10 @@ A form control is an element with a value that the user can change, such as a fi
 
 **What every form control has:**
 
-- `value`, the attribute with the value. The control shows it, and never writes it (§6.3).
-- An alias of `value`: the word that the toolkit has for it, such as `text`. It does all that `value` does. If an element has both, `value` counts. A toolkit that says `value` itself has none. A dialect MUST say the alias of each control.
+- The attribute with the value. It has the name that the toolkit gives it: `isOn`, `selection` or `text` in SwiftUI, and `value` for a slider. The control shows it, and never writes it (§6.3).
+- `value`, an alias of this attribute, so that a page can fill in any control without knowing its type. If an element has both, the name of the toolkit counts. A dialect MUST say for each control which attribute `value` stands for.
 - `name`, `form`, `disabled`, `required` and `readonly` (§6.5).
-- For a script, the property `value`: what the control shows now, as a text. Setting it changes what is shown, and no attribute. The alias is a property, too.
+- For a script, a property with the name of the attribute, and the property `value`: what the control shows now, as a text. Setting one of them changes what is shown, and no attribute.
 - The events `input`, for each step of the user, and `change`, when the user is done.
 - A role for assistive technology.
 
@@ -455,17 +455,17 @@ A control can also say by itself that what the user has entered is wrong, as wit
 
 **The controls of SwiftUI** (Part II):
 
-| Control | Type | Alias |
+| Control | Type | Attribute |
 |---|---|---|
 | `<TextField>`, `<SecureField>`, `<TextEditor>`, `<TextFieldLink>` | Text | `text` |
 | `<Toggle>` | On or off | `isOn` |
-| `<Slider>`, `<Stepper>` | Number | none |
+| `<Slider>`, `<Stepper>` | Number | `value` |
 | `<Picker>` | Choice | `selection` |
-| `<List>`, `<Table>` with a value | Choice | `selection` |
+| `<List>`, `<Table>`, if they have the attribute | Choice | `selection` |
 | `<DatePicker>` | Date | `selection` |
 | `<MultiDatePicker>` | Several dates | `selection` |
 | `<ColorPicker>` | Color | `selection` |
-| `<PhotosPicker>` | Files | none |
+| `<PhotosPicker>` | Files | none, because only the user chooses files |
 
 `<TabView>`, `<DisclosureGroup>` and `<Section>` have a state, too, but are no form controls: `selection` and `isExpanded` are their only words, and a form sends nothing for them.
 
@@ -473,7 +473,7 @@ A control can also say by itself that what the user has entered is wrong, as wit
 
 - **Text:** `input` comes with each edit, and `change` with Return, or when the user leaves the control after an edit. In a form, the form hears Return instead of `submit` (§6.5). A `<TextField>` and a `<TextEditor>` also send `compositionstart`, `compositionupdate` and `compositionend` for a word that the user composes with an input method, have `selectionStart` and `selectionEnd`, and send `selectionchange` when the user selects something else. Where a platform cannot tell what is selected, the client leaves all three out of the manifest. `prompt` is the placeholder.
 - **Numbers:** `change` comes when the user lets go of the thumb of a slider or the button of a stepper. Where a platform does not say when a stepper is let go, as on a Mac, each step sends it.
-- **Choices:** A `<List>` or `<Table>` lets the user select several rows if the value is a JSON array, also an empty one, `[]`. Everything else selects one, and `multiple` says nothing about it.
+- **Choices:** A `<List>` or `<Table>` lets the user select several rows if `selection` is a JSON array, also an empty one, `[]`. Everything else selects one, and `multiple` says nothing about it.
 - **Dates:** A value with a time zone, such as `2026-12-24T17:30:00Z`, is converted to the time zone of the user. `min` and `max` are the first and the last one that the user can choose. After a change by the user, a script gets the date in the form above, too.
 
 **Other elements** send events, too:
@@ -489,9 +489,9 @@ A control can also say by itself that what the user has entered is wrong, as wit
 
 [Section 4.2 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#42-normative-wire-enumerations--payloads-fyre_wire_v2) says which message each user action sends.
 
-**Passwords:** What a user types into a `<SecureField>` never becomes its `value` attribute, as in a browser. A script reads it from the property `value`. No style, no diagnostic and no developer tool shows it.
+**Passwords:** What a user types into a `<SecureField>` never becomes its attribute `text`. A script reads it from the property `text` or `value`. No style, no diagnostic and no developer tool shows it.
 
-**While the user types,** answers of the page can be late. An answer to an older edit never replaces newer text. An answer to the newest edit does, so a page can correct what was typed. What the page sets by itself, such as `value=""` to clear a field, always counts. [Section 4.4 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#44-atomic-commits-incremental-reconciliation-stack-safety-memory-pressure--application-lifecycle) says how. Text selection offsets are measured in UTF-16 code units, as in JavaScript.
+**While the user types,** answers of the page can be late. An answer to an older edit never replaces newer text. An answer to the newest edit does, so a page can correct what was typed. What the page sets by itself, such as `text=""` to clear a field, always counts. [Section 4.4 of the client specification](https://github.com/fyre-project/client-spec/blob/main/SPEC.md#44-atomic-commits-incremental-reconciliation-stack-safety-memory-pressure--application-lifecycle) says how. Text selection offsets are measured in UTF-16 code units, as in JavaScript.
 
 **Pull to refresh:** The event of `refresh` has the method `waitUntil(promise)`. With it, the spinner stays until the page has the new data:
 
@@ -544,11 +544,11 @@ VML is a language of its own, but its forms work as the web knows them. Where th
 ```vml
 <WebForm action="/profile" method="post" enctype="multipart/form-data" style="toolbar(content: :actions)">
   <Form>
-    <TextField name="_csrf_token" value="b7Qx2e" hidden="true"/>
+    <TextField name="_csrf_token" text="b7Qx2e" hidden="true"/>
     <Section>
-      <TextField name="name" value="Ada" required="true" autocomplete="name">Name</TextField>
+      <TextField name="name" text="Ada" required="true" autocomplete="name">Name</TextField>
       <TextField name="email" type="email" required="true" autocomplete="email">Email</TextField>
-      <DatePicker name="birthday" value="1990-12-10" displayedComponents="date">Birthday</DatePicker>
+      <DatePicker name="birthday" selection="1990-12-10" displayedComponents="date">Birthday</DatePicker>
       <Picker name="language" selection="en">
         <Text template="label">Language</Text>
         <Text tag="en">English</Text>
@@ -596,7 +596,7 @@ They mean the same as in HTML, and have the same defaults. Only the `type` of a 
 | `<WebForm>` | `action`, `method` (`get`, `post` or `dialog`), `enctype`, `accept-charset`, `target`, `rel`, `novalidate`, `autocomplete`, `name` |
 | `<Button>` | `type` (`submit` or `reset`), `form`, `disabled` |
 | `<Button type="submit">` | `name`, `value`, `formaction`, `formmethod`, `formenctype`, `formtarget`, `formnovalidate` |
-| Every control | `value` or its alias (§6.2), `name`, `form`, `disabled`, `readonly` |
+| Every control | The attribute with its value (§6.2), `name`, `form`, `disabled`, `readonly` |
 | Every control that can be empty | `required`. The next table says what counts as empty |
 | `<TextField>`, `<SecureField>`, `<TextEditor>` | `minlength`, `maxlength`, `readonly`, `dirname`, and `autocomplete`, which says what the field is for, such as `username` or `one-time-code`, so that the system can fill it in |
 | `<TextField>`, `<SecureField>` | `pattern`, and `title` with an explanation of it for the user |
@@ -609,7 +609,7 @@ They mean the same as in HTML, and have the same defaults. Only the `type` of a 
 - **Return** in a text field with one line works like a tap on the first submit button that belongs to the form, in the order of the document. Without one, it only sends the form if no other text field with one line belongs to it. On an Apple TV, "Done" on the keyboard is how the user leaves a field. So there, it does nothing if the form has a submit button.
 - **`disabled`** on any element disables all controls and buttons in it, as a `<fieldset>` does in HTML. They send nothing, and no value of them is checked.
 - **`readonly`** also turns the check of a `<Toggle>`, a `<Slider>`, a `<Stepper>`, a `<ColorPicker>` and an element for files off, as for every `<input>` in HTML. The user can still change them. It means nothing for a `<Picker>`, a `<List>`, a `<Table>`, a `<MultiDatePicker>` and a button. For a control with a JSON value, `readonly` is as for a text: the user cannot change it, and it is not checked.
-- **`hidden`** on a control sends a value that the user does not see: `<TextField name="step" value="2" hidden="true"/>`. As with `type="hidden"` in HTML, such a control is never checked, does not count for Return, and can have the name `_charset_`. In all else it stays what it is. So a text with several lines needs a `<TextEditor>`, or a `<TextField axis="vertical">`, which tvOS and watchOS have, too. If only an element around the control has `hidden`, the control is like any other.
+- **`hidden`** on a control sends a value that the user does not see: `<TextField name="step" text="2" hidden="true"/>`. As with `type="hidden"` in HTML, such a control is never checked, does not count for Return, and can have the name `_charset_`. In all else it stays what it is. So a text with several lines needs a `<TextEditor>`, or a `<TextField axis="vertical">`, which tvOS and watchOS have, too. If only an element around the control has `hidden`, the control is like any other.
 - **No style can send a form or change what it sends.** `disabled(true)` in a style only changes how a control looks and feels, and its value is still sent. Only `fileImporter` and `photosPicker` count, and only in the `style` attribute of an element, not in a stylesheet.
 
 #### What Each Control Sends
@@ -698,7 +698,7 @@ Pages count on what browsers do. So here, a `<WebForm>` works as in most of Chro
 | A `<button>` in a form sends it, unless it has another `type` | A `<Button>` only does with `type="submit"` | The buttons of a toolbar, a menu, an alert or a swipe action are children of the element that they belong to. So they are in the form, too, and "Cancel" would send it |
 | There are `<label>`, `<legend>`, `<fieldset>`, `<datalist>`, `<output>`, radio buttons and image buttons | A control has its label in it, `disabled` works on every element, and a `<Picker>` takes the place of radio buttons. There is nothing for the others | A page only has the views of the dialect |
 | `placeholder`, `inputmode`, `autocapitalize`, `spellcheck`, `size` and `rows` are attributes | The placeholder is `prompt`. Modifiers do the rest, such as `keyboardType` | As above |
-| `checked`, `selected` and the content of a `<textarea>` say what a control starts with | `isOn`, `selection` and `value` do | As above |
+| `checked`, `selected` and the content of a `<textarea>` say what a control starts with | `isOn`, `selection` and `text` do | As above |
 | `commandfor` and `popovertarget` on a button open something. `showPicker()` opens the picker of a control | None of them is there. A page opens a sheet, the files or the photos with an attribute | Data flows in one direction (§6.3) |
 | Once the user has typed something, a new attribute `value` changes nothing | The page can always change the value with it | A page changes what the user sees with attributes |
 | `<input hidden>` is checked and counts for Return. `<input type="hidden">` does neither | A control with `hidden` does neither | There is no `type="hidden"`, and nobody could see what is wrong |
@@ -1198,7 +1198,7 @@ A `<NavigationSplitView>` without any of these names takes its columns in the or
 
 - **Gradients:** The first four take their colors from `colors="red,blue"` or from `stops='[{"color": "red", "location": 0}, {"color": "blue", "location": 0.5}]'`. A left-out attribute means `startPoint="leading"`, `endPoint="trailing"`, `center="center"`, `startRadius="0"`, `endRadius="100"`, `angle="0"`, `startAngle="0"`, `endAngle="360"`, `startRadiusFraction="0"` and `endRadiusFraction="0.5"`. A `<MeshGradient>` needs width × height points as JSON, such as `[[0, 0], [1, 0], [0, 1], [1, 1]]`, and as many colors. `bezierPoints` is a JSON list of objects with `position`, `leadingControlPoint`, `topControlPoint`, `trailingControlPoint` and `bottomControlPoint`, each of them two numbers. `colorSpace` is `device` or `perceptual`.
 - **Grids:** `columns` of a `<LazyVGrid>` and `rows` of a `<LazyHGrid>` are JSON. Each item has a `size`, and if wanted `spacing` and `alignment`: `[{"size": {"fixed": 80}}, {"size": "flexible"}, {"size": {"adaptive": {"minimum": 120, "maximum": 200}}, "spacing": 8, "alignment": "leading"}]`. `{"flexible": {"minimum": 50}}` works, too.
-- **`<TextEditor rich="true">`** has Markdown as its `value`, and shows it with its formats. There are five: bold, italics, strikethrough, code and links. The client takes every other format out of a text as soon as the user pastes it or chooses it in a menu of the system, such as an underline, a color, or a font and its size. So what the user sees is what the page gets. A font that the page gives the whole editor (`style="font(.title)"`) stays. Headings, lists, tables and HTML are only characters there.
+- **`<TextEditor rich="true">`** has Markdown as its `text`, and shows it with its formats. There are five: bold, italics, strikethrough, code and links. The client takes every other format out of a text as soon as the user pastes it or chooses it in a menu of the system, such as an underline, a color, or a font and its size. So what the user sees is what the page gets. A font that the page gives the whole editor (`style="font(.title)"`) stays. Headings, lists, tables and HTML are only characters there.
   - What the user types is never a mark. The client puts a `\` in front of each character that would mean something at its place, and of no other: `5*3*2` becomes `5\*3\*2`, and `5 * 3` stays. Inside of code it adds nothing. If a mark would not count next to a letter, the letter becomes a number: `&#97;**(b)**`.
   - The editor shows no pictures. Of `![a map](/map.png)`, it shows the words. The client keeps the picture for as long as they are there, also when the user moves them, and what the user changes inside of them changes the description.
   - `selectionStart`, `selectionEnd` and `maxlength` count the characters of the Markdown.
@@ -1370,9 +1370,9 @@ Native apps MAY register custom views (`<ProfileCard>`, `<MapView>`, `<Chart>`) 
                style="resizable().frame(width: 72, height: 72).foregroundStyle(.blue)"/>
 
         <VStack spacing="14" style="padding(.horizontal)">
-          <TextField id="email" prompt="Email" value=""
+          <TextField id="email" prompt="Email" text=""
                      style="textFieldStyle(.roundedBorder).keyboardType(.emailAddress).textContentType(.emailAddress)"/>
-          <SecureField id="password" prompt="Password" value=""
+          <SecureField id="password" prompt="Password" text=""
                        style="textFieldStyle(.roundedBorder).textContentType(.password)"/>
           <Toggle id="remember" isOn="false">Remember me</Toggle>
         </VStack>
@@ -1426,7 +1426,7 @@ Native apps MAY register custom views (`<ProfileCard>`, `<MapView>`, `<Chart>`) 
 
       <TabSection title="Notes">
         <Tab title="Drafts" value="drafts" systemImage="doc.text">
-          <TextEditor id="note-editor" rich="true" format="markdown" value="# Draft Note" style="padding(16)"/>
+          <TextEditor id="note-editor" rich="true" format="markdown" text="# Draft Note" style="padding(16)"/>
         </Tab>
       </TabSection>
 
