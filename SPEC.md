@@ -76,7 +76,7 @@ Unlike VML 1.0 — which modeled VML as a static, snapshot-only serialization of
 |---|---|---|
 | **Scope & Architecture** | Static-only SwiftUI serialization (§1.3 excluded scripts, events, state). | Two-layer live-DOM specification: **Part I (VML Core for Crane)** + **Part II (Dialect Profile)** supporting live JS frameworks and PWAs. |
 | **Media Type (§3.2)** | `application/swiftui+vml; target=ios\|macos\|visionos` | `text/<dialect>+vml` (RFC 6839 `+vml`, legacy alias `application/<dialect>+vml` accepted) with **19 canonical `target` tokens** and full RFC 9110 environment parameters (`color-scheme` always resolved `light` or `dark`). |
-| **Document Grammar (§3, §9)** | Contradicted itself on the syntax; used proprietary `<Style url="..."/>` and forbade `<script>`, `<link>`, `<meta>`, `<FontFace>`. | Strict element and attribute rules + single safe subset-free `<!doctype ...>` preamble; **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) matched case-sensitively (`std.mem.eql`); drops `<Style>` in favor of `<link rel="stylesheet">` / `<style>`. |
+| **Document Grammar (§3, §9)** | Contradicted itself on the syntax; used proprietary `<Style url="..."/>` and forbade `<script>`, `<link>`, `<meta>`. | Strict element and attribute rules + single safe subset-free `<!doctype ...>` preamble; **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) matched case-sensitively (`std.mem.eql`); drops `<Style>` in favor of `<link rel="stylesheet">` / `<style>`. |
 | **Lifecycle & Offline (§5)** | Listed 4 template names with no cold-start, override, PWA, or offline button rules. | Formal **4-tier cascade** (Live `<head>` → Persisted `<head>` → App-Bundled → Built-in) with strict canonical-origin (`scheme://host[:port]`) partitioning for Tiers 1 & 2, PWA Service Worker boundary, `presentation="automatic\|overlay\|replace"`, local `<Button action="retry\|reload\|back">`, and `<Text context="errorMessage\|statusCode\|failedURL">`. |
 | **Modifier Separators (§11.1)** | Contradicted itself (`;` in §6.2/§13.2 vs. `,` in §7.7/§10/§14). Rejected harmless spaces. | Canonical **dot-chaining** (`.font(.title).bold()`) or **semicolons** (`font(.title); bold()`). Top-level commas `,` are non-conforming. Whitespace around punctuation is permissive. |
 | **Data Flow, `attr()` & Slots (§6, §11, §12)** | Only `attr(...)` and `:slotName`. | **Data flows in one direction:** one-way downward DOM reads via `attr(name [type(<type>)][, fallback])` (8 unified types shared with VSS 1.1) and named template slots (`:slotName`); upward **DOM events only** (`input`, `change`, `click`, `dismiss`, `submit`). Two-way client-side data binding is **removed and FORBIDDEN**. |
@@ -125,7 +125,7 @@ Native Client Renderer (Part II: SwiftUI / Jetpack Compose Dialect)
 
 1. **No Invented Engine Paths:** Scripting, networking, cookies, Service Workers, caching, history traversal, `navigator.onLine`, `matchMedia`, and DOM events MUST flow through standard web-engine mechanisms. VML replaces **HTML/CSS rendering**, not the web platform.
 2. **Exact Case Preservation:** Names are case-sensitive. A VML DOM MUST preserve exact case for every element tag name (`<VStack>`, `<NavigationStack>`, `<LazyColumn>`) and attribute name (`systemName`, `isOn`, `cornerRadius`).
-3. **Engine-Neutral Core, Dialect-Specific Vocabulary:** Crane's VML parser MUST NOT hardcode SwiftUI or Compose tag lists. It parses any element that fits the grammar (Section 9), distinguishes the **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) via exact case-sensitive byte equality (`std.mem.eql`, NEVER case-insensitive — so PascalCase dialect elements like `<Link>` and `<Title>` remain valid), extracts `<head>` metadata and `<FontFace>` declarations, and delegates all dialect view/modifier semantics to the native renderer.
+3. **Engine-Neutral Core, Dialect-Specific Vocabulary:** Crane's VML parser MUST NOT hardcode SwiftUI or Compose tag lists. It parses any element that fits the grammar (Section 9), distinguishes the **9 exact lowercase reserved envelope tags** (`vml`, `head`, `body`, `title`, `meta`, `link`, `script`, `style`, `template`) via exact case-sensitive byte equality (`std.mem.eql`, NEVER case-insensitive — so PascalCase dialect elements like `<Link>` and `<Title>` remain valid), extracts `<head>` metadata and lifecycle templates, and delegates all dialect view/modifier semantics to the native renderer.
 4. **Strict Unidirectional Data Flow (JavaScript / DOM as Single Source of Truth):** State flows **downward** exclusively from engine/DOM `RenderCommit`s and one-way `attr(...)` reads; user interactions flow **upward** exclusively via standard DOM events (`input`, `change`, `click`, `dismiss`, `submit`). **Two-way client-side data binding is FORBIDDEN in all Fyre client runtimes.** Native clients MAY maintain transient editing buffers (such as IME composition or cursor position) while reconciling deterministically against authoritative DOM commits using monotonic `edit_revision` numbers.
 5. **Browser-Grade Resiliency:** A malformed modifier, unknown tag, invalid numeric attribute, or unsupported OS feature MUST NEVER crash the native application. Clients MUST degrade gracefully and emit structured diagnostics.
 
@@ -168,7 +168,7 @@ A conforming VML client:
 
 - MUST preserve exact tag and attribute casing in its mirrored node store.
 - MUST recognize the `<vml>` / `<head>` / `<body>` envelope while remaining compatible with bare root VML fragments.
-- MUST extract `<head>` lifecycle templates, `<FontFace>`, and metadata without rendering `<head>` inline.
+- MUST extract `<head>` lifecycle templates and metadata without rendering `<head>` inline.
 - MUST implement its declared dialect's core views, modifier grammar, slot resolution, and graceful degradation rules.
 - MUST isolate runtime errors per node/modifier and emit structured diagnostics rather than crashing.
 
@@ -187,13 +187,15 @@ A conforming VML client:
     <link rel="manifest" href="/manifest.webmanifest"/>
     <link rel="preload" href="/profile" as="document"/>
     <link rel="stylesheet" type="text/swiftui+vss" href="/styles/app.vss"/>
-    <FontFace
-      family="BrandDisplay"
-      src="/fonts/BrandDisplay.ttf"
-      weight="bold"
-      fontStyle="normal"
-      display="swap"
-    />
+    <style type="text/vss">
+      @font-face {
+        font-family: "BrandDisplay";
+        src: url("/fonts/BrandDisplay.ttf");
+        font-weight: bold;
+        font-style: normal;
+        font-display: swap;
+      }
+    </style>
 
     <!-- Optional lifecycle templates (Section 5) -->
     <VStack template="launch" presentation="replace" spacing="16">
@@ -343,8 +345,7 @@ When runtime-mutable properties change (rotation, Dark Mode toggle, Dynamic Type
 | `<title>...</title>` | Document title (used for window titles, history entries, state restoration). |
 | `<meta name="..." content="..."/>` | Standard document metadata (charset, viewport, theme-color, CSRF token). |
 | `<link rel="..." href="..."/>` | Standard web links: `rel="stylesheet"` (external View Style Sheet governed by the [VSS Specification](https://github.com/fyre-project/vss-spec/blob/main/SPEC.md)), `rel="manifest"` (PWA Web App Manifest), `rel="preload"` (route/asset prefetching), `rel="icon"`. |
-| `<style type="text/<dialect>+vss">...</style>` | Inline View Style Sheet (VSS) block (replaces VML 1.0's dropped `<Style>` element). |
-| `<FontFace family="..." src="..." weight="..." fontStyle="..." display="..."/>` | Declarative remote web font face (CSS Fonts Level 4 weight/style matching; `.ttf`/`.otf`/`.ttc` directly or WOFF/WOFF2 decoded by Crane). |
+| `<style type="text/<dialect>+vss">...</style>` or `<style type="text/vss">...</style>` | Inline View Style Sheet (VSS) block, including `@font-face` web font rules (`text/vss` for dialect-neutral rules; replaces VML 1.0's dropped `<Style>` element). |
 | `<script ...>` | Classic or ES module JavaScript (`src`, `type="module"`, `defer`, `async`, or inline script body). |
 | **Lifecycle Template Element** | Any direct child element of `<head>` carrying `template="launch" \| "connecting" \| "disconnected" \| "error"`. |
 
@@ -943,7 +944,7 @@ VMLElement      = "<vml" , Attributes , ">" , { Misc } , [ HeadElement , { Misc 
 HeadElement     = "<head" , Attributes , ( "/>" | ">" , { HeadChild } , "</head" , [ S ] , ">" ) ;
 BodyElement     = "<body" , Attributes , ( "/>" | ">" , { Node } , "</body" , [ S ] , ">" ) ;
 
-HeadChild       = Element | RawTextElement | Misc ;   (* title, meta, link, style, script, FontFace, or a lifecycle template *)
+HeadChild       = Element | RawTextElement | Misc ;   (* title, meta, link, style, script, or a lifecycle template *)
 Node            = Element | RawTextElement | Text | CDATA | Misc ;
 
 (* No markup and no entities inside *)
@@ -1173,7 +1174,7 @@ Children without a `template` attribute belong to `content`. An element without 
 | `<Model3D>`, `<RealityView>` | `phase.empty`, `phase.failure` |
 | `overlay`, `background`, `safeAreaInset`, `sheet`, `fullScreenCover`, `popover`, `inspector`, `toolbar` | Referenced via `:slotName` (e.g., `overlay(alignment: .topTrailing, content: :badge)`). Multiple direct children sharing the same `template` name are collected in document order (multi-valued slots). |
 
-A `<NavigationSplitView>` without any of these names takes its columns in the order of its children, and a `<TabView>` without `<Tab>` makes a tab of each child. Elements that never show anything do not count there: `<style>`, `<script>`, `<link>`, `<meta>`, `<title>` and `<FontFace>`.
+A `<NavigationSplitView>` without any of these names takes its columns in the order of its children, and a `<TabView>` without `<Tab>` makes a tab of each child. Elements that never show anything do not count there: `<style>`, `<script>`, `<link>`, `<meta>` and `<title>`.
 
 ---
 
@@ -1185,7 +1186,7 @@ A `<NavigationSplitView>` without any of these names takes its columns in the or
 |---|---|
 | **Text & Typography** | `<Text>`, `<Label>`, `<TextField>`, `<SecureField>`, `<TextEditor>` (supports `rich="true"` / `format="markdown"` on iOS/macOS/visionOS 26+, see below) |
 | **Images & Media** | `<Image>` (`systemName`, `name`, `variableValue`, `decorative`), `<AsyncImage>` (`url`, `scale`, phase templates), `<VideoPlayer>` (`url`, see below) |
-| **Layout Containers** | `<VStack>`, `<HStack>`, `<ZStack>`, `<LazyVStack>`, `<LazyHStack>`, `<Grid>`, `<GridRow>`, `<LazyVGrid>`, `<LazyHGrid>`, `<ViewThatFits>`, `<ScrollView>` (`axes`, `showsIndicators`, `scrollPosition`), `<Group>`, `<Spacer>`, `<Divider>`, `<EmptyView>`, `<NamespaceContext>` |
+| **Layout Containers** | `<VStack>`, `<HStack>`, `<ZStack>`, `<LazyVStack>`, `<LazyHStack>`, `<Grid>`, `<GridRow>`, `<LazyVGrid>`, `<LazyHGrid>`, `<ViewThatFits>`, `<ScrollView>` (`axes`, `showsIndicators`, `scrollPosition`), `<Group>`, `<Spacer>`, `<Divider>`, `<EmptyView>` |
 | **Collections & Tables** | `<List>`, `<Form>`, `<Section>`, `<DisclosureGroup>`, `<GroupBox>`, `<LabeledContent>`, `<Table>`, `<TableColumn>`, `<TableRow>`, `<ControlGroup>` |
 | **Navigation & Tabs** | `<NavigationStack>`, `<NavigationSplitView>` (`columnVisibility`, `preferredCompactColumn`), `<NavigationLink>`, `<TabView>`, `<Tab>` (`title`, `value`, `systemImage`, `image`, `badge`, `role`), `<TabSection>` (`title`), `<HSplitView>`, `<VSplitView>` |
 | **Liquid Glass (OS 26+)** | `<GlassEffectContainer spacing="...">` (not on visionOS) |
@@ -1194,7 +1195,7 @@ A `<NavigationSplitView>` without any of these names takes its columns in the or
 | **Indicators & States** | `<ProgressView>`, `<Gauge>`, `<ContentUnavailableView>` |
 | **Shapes & Graphics** | `<Color>`, `<Circle>`, `<Rectangle>`, `<RoundedRectangle>`, `<UnevenRoundedRectangle>`, `<Capsule>`, `<Ellipse>`, `<ContainerRelativeShape>` (the shape that `containerShape` gives to a view around it), `<Path>`, `<ConcentricRectangle>` (OS 26), `<ButtonBorderShape>`, `<TextInputBorderShape>` (OS 27) (see below), `<LinearGradient>` (`startPoint`, `endPoint`), `<RadialGradient>` (`center`, `startRadius`, `endRadius`), `<AngularGradient>` (`center`, and `angle` or `startAngle` with `endAngle`), `<EllipticalGradient>` (`center`, `startRadiusFraction`, `endRadiusFraction`), `<MeshGradient>` (`width`, `height`, `points` or `bezierPoints`, `colors`, `background`, `smoothsColors`, `colorSpace`) |
 | **Toolbars** | `<ToolbarItem>`, `<ToolbarItemGroup>`, `<ToolbarSpacer>` (`sizing="flexible"` or `"fixed"`; iOS and macOS 26), `<ToolbarTitleMenu>`. The first three have a `placement`, as in SwiftUI. On a Mac, `placement="accessoryBar"` is a bar of its own below the toolbar, for all items with the same `placement:id` |
-| **3D** | `<RealityView>` with `<Box>`, `<Sphere>`, `<Cylinder>`, `<Cone>` and `<Text3D>` (iOS, macOS, visionOS, and tvOS 26, where nobody can point at a shape), `<Model3D>` (visionOS) |
+| **3D** | `<RealityView>` (iOS, macOS, visionOS, and tvOS 26), `<Model3D>` (visionOS) |
 
 - **Gradients:** The first four take their colors from `colors="red,blue"` or from `stops='[{"color": "red", "location": 0}, {"color": "blue", "location": 0.5}]'`. A left-out attribute means `startPoint="leading"`, `endPoint="trailing"`, `center="center"`, `startRadius="0"`, `endRadius="100"`, `angle="0"`, `startAngle="0"`, `endAngle="360"`, `startRadiusFraction="0"` and `endRadiusFraction="0.5"`. A `<MeshGradient>` needs width × height points as JSON, such as `[[0, 0], [1, 0], [0, 1], [1, 1]]`, and as many colors. `bezierPoints` is a JSON list of objects with `position`, `leadingControlPoint`, `topControlPoint`, `trailingControlPoint` and `bottomControlPoint`, each of them two numbers. `colorSpace` is `device` or `perceptual`.
 - **Grids:** `columns` of a `<LazyVGrid>` and `rows` of a `<LazyHGrid>` are JSON. Each item has a `size`, and if wanted `spacing` and `alignment`: `[{"size": {"fixed": 80}}, {"size": "flexible"}, {"size": {"adaptive": {"minimum": 120, "maximum": 200}}, "spacing": 8, "alignment": "leading"}]`. `{"flexible": {"minimum": 50}}` works, too.
@@ -1223,7 +1224,8 @@ A `<NavigationSplitView>` without any of these names takes its columns in the or
 - **Input:** `onScrollVisibilityChange`, `pointerStyle` (macOS and visionOS), `onModifierKeysChanged` (macOS), `onMoveCommand` (macOS and tvOS), `pageCommand` and `onLongTouchGesture` (tvOS), `onCameraCaptureEvent` (iOS), `continuityDevicePicker` (tvOS), `touchBar(:slot)` (macOS), `searchSelection` (OS 26), `fileImporter` (iOS, macOS and visionOS), `photosPicker` (not on tvOS).
 - **Accessibility Focus:** `accessibilityFocused`, `accessibilityDefaultFocus` (OS 26). They move the screen reader, and never the focus of the keyboard.
 - **3D (visionOS):** `padding3D`, `perspectiveRotationEffect(angle, axis:, anchor:, anchorZ:, perspective:)`, `transform3DEffect(AffineTransform3D(scale:, rotation:, translation:))`, `onGeometryChange3D`, and from visionOS 26 `aspectRatio3D`, `scaledToFit3D`, `scaledToFill3D`, `rotation3DLayout`, `spatialOverlay`, `breakthroughEffect`, `preferredWindowClippingMargins`, `manipulable`, `manipulationGesture`.
-- **Hands, Gaze & Surroundings (visionOS):** `handPointerBehavior(.inactive | .drawing | nil)`, `upperLimbVisibility`, `hoverEffectGroup()` or `hoverEffectGroup(id:, in:, behavior:)`, where `in` is the id of a `<NamespaceContext>`, `cameraAnchor(isActive:)`, `onImmersionChange`, `preferredSurroundingsEffect(.dark | .semiDark | .ultraDark | .dim(intensity:) | .colorMultiply(color) | nil)`, `volumeBaseplateVisibility`.
+- **Hands, Gaze & Surroundings (visionOS):** `handPointerBehavior(.inactive | .drawing | nil)`, `upperLimbVisibility`, `hoverEffectGroup()` or `hoverEffectGroup(id:, in:, behavior:)`, where a name after `in:` makes its namespace for the page, `cameraAnchor(isActive:)`, `onImmersionChange`, `preferredSurroundingsEffect(.dark | .semiDark | .ultraDark | .dim(intensity:) | .colorMultiply(color) | nil)`, `volumeBaseplateVisibility`.
+- **Namespaces:** A namespace name in a SwiftUI modifier creates its namespace automatically for the page, with no wrapper element needed. This applies to `in:`, `namespace:` (`glassEffectUnion`), `containerNamespace:` (`draggable(containerItemID:)`, `dragContainerSelection`), and `focusScope(_:)`. Modifiers that connect two pages of the same tab share their namespace across the tab, as with `matchedTransitionSource` and `navigationTransition(.zoom(...))` above.
 - **RealityView:** `realityViewCameraControls(.none | .orbit | .pan | .tilt | .dolly)` (iOS and macOS), `realityViewLayoutBehavior(.flexible | .centered | .fixedSize)` (OS 26).
 
 The client changes nothing in the page when the user drags something. It sends an event with the name that the page wrote, and the page answers with the new order:
@@ -1323,7 +1325,7 @@ Native apps MAY register custom views (`<ProfileCard>`, `<MapView>`, `<Chart>`) 
 
 ## 16. Complete Examples
 
-### 16.1 Live Login Screen (VML with `<head>`, Lifecycle Templates, `<FontFace>`, and `<script>`)
+### 16.1 Live Login Screen (VML with `<head>`, Lifecycle Templates, `@font-face`, and `<script>`)
 
 ```vml
 <!doctype swiftui+vml>
@@ -1331,12 +1333,14 @@ Native apps MAY register custom views (`<ProfileCard>`, `<MapView>`, `<Chart>`) 
   <head>
     <title>Sign In</title>
     <link rel="manifest" href="/manifest.webmanifest"/>
-    <FontFace
-      family="BrandSans"
-      src="/fonts/BrandSans-Bold.ttf"
-      weight="bold"
-      display="swap"
-    />
+    <style type="text/vss">
+      @font-face {
+        font-family: "BrandSans";
+        src: url("/fonts/BrandSans-Bold.ttf");
+        font-weight: bold;
+        font-display: swap;
+      }
+    </style>
 
     <VStack template="disconnected" presentation="overlay" spacing="8"
             style="padding(12).background(.regularMaterial, in: .rect(cornerRadius: 12, style: .continuous))">
@@ -1448,7 +1452,7 @@ Because Part I (VML Core) is dialect-agnostic, Crane parses Jetpack VML (rendere
 - **Doctype:** `<!doctype jetpack+vml>`
 - **Elements:** Exact PascalCase Compose composable names (`<Column>`, `<Row>`, `<Box>`, `<Text>`, `<Button>`, `<OutlinedTextField>`, `<LazyColumn>`, `<Scaffold>`, `<ModalBottomSheet>`).
 - **`style` Attribute:** Compose `Modifier` chain syntax (e.g., `style="fillMaxWidth().padding(16.dp).clip(RoundedCornerShape(12.dp))"`), parsed by the Jetpack client.
-- **Shared Core Contracts:** Identical `<vml>`/`<head>`/`<body>` envelope, `<script>`, `<FontFace>`, `<link rel="manifest">`, 4-tier `<head>` lifecycle templates (`launch`, `connecting`, `disconnected`, `error`, `presentation="overlay|replace"`, `action="retry|reload|back"`, `context="errorMessage|statusCode"`), strictly unidirectional DOM events, standard WAI-ARIA attributes, and PWA Service Worker boundary.
+- **Shared Core Contracts:** Identical `<vml>`/`<head>`/`<body>` envelope, `<script>`, `<link rel="manifest">`, `@font-face` in stylesheets, 4-tier `<head>` lifecycle templates (`launch`, `connecting`, `disconnected`, `error`, `presentation="overlay|replace"`, `action="retry|reload|back"`, `context="errorMessage|statusCode"`), strictly unidirectional DOM events, standard WAI-ARIA attributes, and PWA Service Worker boundary.
 
 ### Registered Companion Dialects
 
@@ -1478,7 +1482,7 @@ Exact alignment of `fyre-swiftui` against VML:
 | 4-tier `<head>` lifecycle templates + canonical-origin disk cache + `overlay`/`replace` | **Implemented** | `FyreLifecycleTemplates`, `FyreView` |
 | Offline `<Button action="retry\|reload\|back">` & `<Text context="...">` | **Implemented** | `Button.swift`, `FyreLifecycleTemplateView` |
 | PWA-aware `FyreConnectionState` & `setNetworkReachability` forwarding | **Implemented** | Client-side ready; live Service Worker/SW cache awaits Crane |
-| `<FontFace>` in `<head>` + CSS Fonts Level 4 matching | **Implemented** | `FyreFontRegistry` (`.ttf`/`.otf`/`.ttc`; WOFF2 awaits Crane) |
+| `@font-face` in stylesheets + CSS Fonts Level 4 matching | **Implemented** | `FyreFontRegistry` (`.ttf`/`.otf`/`.ttc`; WOFF2 awaits Crane) |
 | Dot-chaining & `;` style separators, `keyPath`, ranges (strictly unidirectional; two-way bindings forbidden) | **Implemented** | `ModifierSyntaxParser` |
 | Standard WAI-ARIA bridge, focus sync, scroll & geometry backchannel | **Implemented** | `FyreAccessibilityBridge`, `GeometrySnapshot` |
 | Modern OS 26 SwiftUI views (`GlassEffectContainer`, `TabSection`, rich `TextEditor`, declarative animations) | **Implemented** | Verified 0 warnings across all 5 Apple SDKs |
